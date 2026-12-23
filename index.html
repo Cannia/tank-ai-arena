@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>坦克动荡 · AI 竞技擂台 (纯净版)</title>
+<style>
+  :root {
+    --bg: #0f1219;
+    --panel: #171c28;
+    --panel-border: #262e42;
+    --text: #e6eaf5;
+    --muted: #8b95b0;
+    --p1: #3b82f6;
+    --p1-bg: rgba(59, 130, 246, 0.14);
+    --p2: #ec4899;
+    --p2-bg: rgba(236, 72, 153, 0.14);
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    padding: 12px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--ok);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    font-weight: 600;
+  }
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .score-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .score-card.p1 { border-color: rgba(59, 130, 246, 0.45); background: linear-gradient(135deg, var(--panel), var(--p1-bg)); }
+  .score-card.p2 { border-color: rgba(236, 72, 153, 0.45); background: linear-gradient(135deg, var(--panel), var(--p2-bg)); }
+  .score-info { min-width: 0; }
+  .score-tag { font-size: 11px; font-weight: 700; opacity: 0.85; }
+  .score-card.p1 .score-tag { color: var(--p1); }
+  .score-card.p2 .score-tag { color: var(--p2); }
+  .score-name {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-num {
+    font-size: 26px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .score-center {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 8px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 112px;
+  }
+  .score-bo { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .score-vs { font-size: 20px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .score-time { font-size: 12px; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .arena-wrap {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 960 / 640;
+    background: #eae7df;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 2px #363842;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .banner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .banner.show { opacity: 1; }
+  .banner-inner {
+    background: rgba(15, 18, 25, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    backdrop-filter: blur(6px);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button, select {
+    background: #232a3b;
+    color: var(--text);
+    border: 1px solid #343e57;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #2d364d; }
+  button.primary { background: var(--p1); border-color: var(--p1); color: #fff; }
+  button.primary:hover { background: #2563eb; }
+  button.pink { background: var(--p2); border-color: var(--p2); color: #fff; }
+  button.pink:hover { background: #db2777; }
+  button.active { background: var(--accent); border-color: var(--accent); color: #111; }
+  .spacer { flex: 1; }
+
+  .replay-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--panel-border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .replay-bar input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+  .editors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .editor-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .editor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .editor-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.p1 { background: var(--p1); }
+  .dot.p2 { background: var(--p2); }
+  .editor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  textarea.code-area {
+    width: 100%;
+    height: 220px;
+    background: #0b0e14;
+    color: #dbe4ff;
+    border: 1px solid #283044;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+  .status-bar {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--ok);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    word-break: break-word;
+  }
+  .status-bar.err {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+
+  /* 手机/沙盒兜底粘贴弹窗 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal h3 { font-size: 16px; }
+  .modal p { font-size: 12px; color: var(--muted); }
+  .modal textarea {
+    width: 100%;
+    height: 200px;
+    background: #0b0e14;
+    color: #fff;
+    border: 1px solid #343e57;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 12px;
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  @media (max-width: 760px) {
+    .editors { grid-template-columns: 1fr; }
+    .score-card { padding: 8px 10px; }
+    .score-num { font-size: 22px; }
+    .score-center { min-width: 92px; padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>🎮 坦克动荡 · AI 竞技擂台</span>
+    <span class="badge">纯净对战版</span>
+  </div>
+  <div style="font-size:12px;color:var(--muted);">经典车体走A · 8次墙面反弹 · 0.25s防误伤</div>
+</header>
+
+<section class="scoreboard">
+  <div class="score-card p1">
+    <div class="score-info">
+      <div class="score-tag">BLUE · P1</div>
+      <div class="score-name" id="p1NameDisplay">基础追击靶子</div>
+    </div>
+    <div class="score-num" id="p1Score">0</div>
+  </div>
+  <div class="score-center">
+    <div class="score-bo">BO9 · 先5胜</div>
+    <div class="score-vs"><span id="vsP1">0</span> : <span id="vsP2">0</span></div>
+    <div class="score-time" id="roundTimer">R1 · 0.0s</div>
+  </div>
+  <div class="score-card p2">
+    <div class="score-num" id="p2Score">0</div>
+    <div class="score-info" style="text-align:right;">
+      <div class="score-tag">PINK · P2</div>
+      <div class="score-name" id="p2NameDisplay">简单巡逻靶子</div>
+    </div>
+  </div>
+</section>
+
+<section class="arena-wrap">
+  <div class="canvas-box">
+    <canvas id="arenaCanvas" width="960" height="640"></canvas>
+    <div class="banner" id="banner"><div class="banner-inner" id="bannerText"></div></div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="btnPlayPause">⏸ 暂停</button>
+    <button id="btnNextRound">🗺 换图重开</button>
+    <button id="btnResetMatch">🔄 重置 BO9</button>
+    <div class="spacer"></div>
+    <button class="spd-btn" data-spd="0.5">0.5x</button>
+    <button class="spd-btn active" data-spd="1">1x</button>
+    <button class="spd-btn" data-spd="2">2x</button>
+  </div>
+  <div class="replay-bar">
+    <span>🎞 本局回放</span>
+    <input type="range" id="replaySlider" min="0" max="0" value="0" disabled>
+    <span id="replayLabel">实时</span>
+  </div>
+</section>
+
+<section class="editors">
+  <div class="editor-card">
+    <div class="editor-head">
+      <div class="editor-title"><span class="dot p1"></span> 蓝方 P1</div>
+      <select id="p1Preset">
+        <option value="chaser">🤖 基础追击靶子</option>
+        <option value="patrol">🛡 简单巡逻靶子</option>
+        <option value="custom">🛠 自定义 AI</option>
+      </select>
+    </div>
+    <div class="editor-actions">
+      <button id="p1Import">📥 从剪贴板导入</button>
+      <button class="primary" id="p1Apply">💾 保存并应用 P1</button>
+    </div>
+    <textarea class="code-area" id="p1Code" spellcheck="false"></textarea>
+    <div class="status-bar" id="p1Status">[蓝方 P1] 编译通过 · 运行正常</div>
+  </div>
+
+  <div class="editor-card">
+    <div class="editor-head">
+      <div class="editor-title"><span class="dot p2"></span> 粉方 P2</div>
+      <select id="p2Preset">
+        <option value="patrol">🛡 简单巡逻靶子</option>
+        <option value="chaser">🤖 基础追击靶子</option>
+        <option value="custom">🛠 自定义 AI</option>
+      </select>
+    </div>
+    <div class="editor-actions">
+      <button id="p2Import">📥 从剪贴板导入</button>
+      <button class="pink" id="p2Apply">💾 保存并应用 P2</button>
+    </div>
+    <textarea class="code-area" id="p2Code" spellcheck="false"></textarea>
+    <div class="status-bar" id="p2Status">[粉方 P2] 编译通过 · 运行正常</div>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="pasteModal">
+  <div class="modal">
+    <h3 id="modalTitle">📥 粘贴 AI 代码</h3>
+    <p>由于浏览器或手机沙盒限制了自动读取剪贴板，请直接长按下方输入框粘贴你的 <code>function update(state)</code> 代码：</p>
+    <textarea id="modalTextarea" placeholder="在此粘贴完整的 function update(state) { ... } 代码..." spellcheck="false"></textarea>
+    <div class="modal-foot">
+      <span id="modalCount" style="font-size:12px;color:var(--muted);">已粘贴 0 字符</span>
+      <div style="display:flex;gap:8px;">
+        <button id="modalCancel">取消</button>
+        <button class="primary" id="modalConfirm">✅ 确认导入并应用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const CONFIG = {
+    width: 960,
+    height: 640,
+    cellSize: 80,
+    wallThickness: 6,
+    tankRadius: 14,
+    tankSpeed: 140,
+    turnSpeed: 3.4,
+    bulletSpeed: 340,
+    bulletRadius: 4,
+    maxBounces: 8,
+    selfDamageAge: 0.25,
+    maxBulletsPerTank: 5,
+    reloadTime: 0.38
+  };
+
+  const PRESETS = {
+    chaser: {
+      name: "基础追击靶子",
+      code: `// 🤖 基础追击靶子（示范模板）
+function update(state) {
+  const { me, enemy } = state;
+  const dx = enemy.x - me.x;
+  const dy = enemy.y - me.y;
+  const target = Math.atan2(dy, dx);
+  let err = target - me.angle;
+  while (err > Math.PI) err -= Math.PI * 2;
+  while (err < -Math.PI) err += Math.PI * 2;
+  const turn = Math.max(-1, Math.min(1, err * 3));
+  const move = Math.abs(err) < 0.8 ? 1 : 0.2;
+  const shoot = me.reload <= 0 && Math.abs(err) < 0.18;
+  return { move, turn, shoot };
+}`
+    },
+    patrol: {
+      name: "简单巡逻靶子",
+      code: `// 🛡 简单巡逻靶子（示范模板）
+function update(state) {
+  const { me, enemy, time } = state;
+  const target = Math.atan2(enemy.y - me.y, enemy.x - me.x);
+  let err = target - me.angle;
+  while (err > Math.PI) err -= Math.PI * 2;
+  while (err < -Math.PI) err += Math.PI * 2;
+  const turn = Math.abs(err) > 0.25 ? (err > 0 ? 1 : -1) : Math.sin(time * 2) * 0.4;
+  const move = Math.sin(time * 1.4) > -0.2 ? 0.8 : -0.6;
+  const shoot = me.reload <= 0 && Math.abs(err) < 0.22;
+  return { move, turn, shoot };
+}`
+    }
+  };
+
+  const canvas = document.getElementById("arenaCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let walls = [];
+  let tanks = [];
+  let bullets = [];
+  let sparks = [];
+  let roundTime = 0;
+  let roundNum = 1;
+  let scores = [0, 0];
+  let paused = false;
+  let speedMul = 1;
+  let roundOver = false;
+  let roundOverTimer = 0;
+  let aiFns = [null, null];
+  let historyFrames = [];
+  let replayIndex = -1;
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // 生成带环路的 12x8 迷宫
+  function generateMaze() {
+    const cols = Math.round(CONFIG.width / CONFIG.cellSize);
+    const rows = Math.round(CONFIG.height / CONFIG.cellSize);
+    const CS = CONFIG.cellSize;
+
+    // 每个格子记录右墙与下墙
+    const rightWall = [];
+    const bottomWall = [];
+    const visited = [];
+    for (let r = 0; r < rows; r++) {
+      rightWall[r] = new Array(cols).fill(true);
+      bottomWall[r] = new Array(cols).fill(true);
+      visited[r] = new Array(cols).fill(false);
+    }
+
+    const stack = [[0, 0]];
+    visited[0][0] = true;
+    const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      const cr = top[0], cc = top[1];
+      const neighbors = [];
+      for (let i = 0; i < dirs.length; i++) {
+        const nr = cr + dirs[i][1];
+        const nc = cc + dirs[i][0];
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc]) {
+          neighbors.push([nr, nc]);
+        }
+      }
+      if (neighbors.length === 0) {
+        stack.pop();
+      } else {
+        const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+        const nr = pick[0], nc = pick[1];
+        if (nc === cc + 1) rightWall[cr][cc] = false;
+        else if (nc === cc - 1) rightWall[nr][nc] = false;
+        else if (nr === cr + 1) bottomWall[cr][cc] = false;
+        else if (nr === cr - 1) bottomWall[nr][nc] = false;
+        visited[nr][nc] = true;
+        stack.push([nr, nc]);
+      }
+    }
+
+    // 随机拆除 20% 内墙形成环路，避免死胡同憋死
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (c < cols - 1 && rightWall[r][c] && Math.random() < 0.22) rightWall[r][c] = false;
+        if (r < rows - 1 && bottomWall[r][c] && Math.random() < 0.22) bottomWall[r][c] = false;
+      }
+    }
+
+    const segs = [
+      { x1: 0, y1: 0, x2: CONFIG.width, y2: 0 },
+      { x1: CONFIG.width, y1: 0, x2: CONFIG.width, y2: CONFIG.height },
+      { x1: CONFIG.width, y1: CONFIG.height, x2: 0, y2: CONFIG.height },
+      { x1: 0, y1: CONFIG.height, x2: 0, y2: 0 }
+    ];
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (c < cols - 1 && rightWall[r][c]) {
+          segs.push({ x1: (c + 1) * CS, y1: r * CS, x2: (c + 1) * CS, y2: (r + 1) * CS });
+        }
+        if (r < rows - 1 && bottomWall[r][c]) {
+          segs.push({ x1: c * CS, y1: (r + 1) * CS, x2: (c + 1) * CS, y2: (r + 1) * CS });
+        }
+      }
+    }
+    return segs;
+  }
+
+  function spawnTanks() {
+    const cols = Math.round(CONFIG.width / CONFIG.cellSize);
+    const rows = Math.round(CONFIG.height / CONFIG.cellSize);
+    const CS = CONFIG.cellSize;
+    let c1 = 0, r1 = 0, c2 = cols - 1, r2 = rows - 1;
+    for (let tries = 0; tries < 50; tries++) {
+      c1 = Math.floor(Math.random() * cols);
+      r1 = Math.floor(Math.random() * rows);
+      c2 = Math.floor(Math.random() * cols);
+      r2 = Math.floor(Math.random() * rows);
+      if (Math.hypot(c1 - c2, r1 - r2) >= 5) break;
+    }
+    tanks = [
+      {
+        id: 0, x: (c1 + 0.5) * CS, y: (r1 + 0.5) * CS,
+        angle: Math.random() * Math.PI * 2, vx: 0, vy: 0,
+        radius: CONFIG.tankRadius, alive: true, reload: 0.3, activeBullets: 0,
+        color: "#3b82f6", dark: "#1d4ed8"
+      },
+      {
+        id: 1, x: (c2 + 0.5) * CS, y: (r2 + 0.5) * CS,
+        angle: Math.random() * Math.PI * 2, vx: 0, vy: 0,
+        radius: CONFIG.tankRadius, alive: true, reload: 0.3, activeBullets: 0,
+        color: "#ec4899", dark: "#be185d"
+      }
+    ];
+  }
+
+  function startRound(resetMatch) {
+    if (resetMatch) {
+      scores = [0, 0];
+      roundNum = 1;
+      updateScoreUI();
+    }
+    walls = generateMaze();
+    spawnTanks();
+    bullets = [];
+    sparks = [];
+    roundTime = 0;
+    roundOver = false;
+    roundOverTimer = 0;
+    historyFrames = [];
+    replayIndex = -1;
+    updateReplaySlider();
+    hideBanner();
+  }
+
+  function compileAI(idx, code) {
+    const statusEl = document.getElementById(idx === 0 ? "p1Status" : "p2Status");
+    const tag = idx === 0 ? "[蓝方 P1]" : "[粉方 P2]";
+    try {
+      const factory = new Function(code + "\n; return (typeof update === 'function') ? update : null;");
+      const fn = factory();
+      if (typeof fn !== "function") {
+        throw new Error("未找到 function update(state) 函数定义");
+      }
+      aiFns[idx] = fn;
+      statusEl.className = "status-bar";
+      statusEl.textContent = tag + " 编译通过 · 运行正常";
+      return true;
+    } catch (e) {
+      aiFns[idx] = null;
+      statusEl.className = "status-bar err";
+      statusEl.textContent = tag + " 编译错误: " + e.message;
+      return false;
+    }
+  }
+
+  function buildStateFor(idx) {
+    const me = tanks[idx];
+    const enemy = tanks[1 - idx];
+    return {
+      me: {
+        x: me.x, y: me.y, angle: me.angle, vx: me.vx, vy: me.vy,
+        radius: me.radius, alive: me.alive, reload: me.reload, activeBullets: me.activeBullets
+      },
+      enemy: {
+        x: enemy.x, y: enemy.y, angle: enemy.angle, vx: enemy.vx, vy: enemy.vy,
+        radius: enemy.radius, alive: enemy.alive, reload: enemy.reload, activeBullets: enemy.activeBullets
+      },
+      bullets: bullets.map(function (b) {
+        return {
+          x: b.x, y: b.y, vx: b.vx, vy: b.vy, radius: b.radius,
+          age: b.age, bounces: b.bounces, maxBounces: CONFIG.maxBounces,
+          isEnemy: b.owner !== idx, life: Math.max(0, 8 - b.age)
+        };
+      }),
+      walls: walls.map(function (w) { return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }; }),
+      arena: { width: CONFIG.width, height: CONFIG.height },
+      config: Object.assign({}, CONFIG),
+      time: roundTime
+    };
+  }
+
+  function resolveTankWalls(t) {
+    const pad = t.radius + CONFIG.wallThickness * 0.5;
+    t.x = clamp(t.x, pad, CONFIG.width - pad);
+    t.y = clamp(t.y, pad, CONFIG.height - pad);
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
+      const lenSq = wx * wx + wy * wy || 1;
+      const u = clamp(((t.x - w.x1) * wx + (t.y - w.y1) * wy) / lenSq, 0, 1);
+      const cx = w.x1 + wx * u, cy = w.y1 + wy * u;
+      const dx = t.x - cx, dy = t.y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < pad && dist > 1e-5) {
+        const push = pad - dist;
+        t.x += (dx / dist) * push;
+        t.y += (dy / dist) * push;
+      }
+    }
+  }
+
+  function addSparks(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 40 + Math.random() * 140;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.25 + Math.random() * 0.25, color });
+    }
+  }
+
+  function stepPhysics(dt) {
+    if (roundOver) {
+      roundOverTimer -= dt;
+      if (roundOverTimer <= 0) {
+        if (scores[0] >= 5 || scores[1] >= 5) {
+          startRound(true);
+        } else {
+          roundNum++;
+          startRound(false);
+        }
+      }
+      return;
+    }
+
+    roundTime += dt;
+
+    // 1. 执行 AI 决策
+    for (let i = 0; i < 2; i++) {
+      const t = tanks[i];
+      if (!t.alive) continue;
+      if (t.reload > 0) t.reload = Math.max(0, t.reload - dt);
+      t.activeBullets = 0;
+      for (let b = 0; b < bullets.length; b++) {
+        if (bullets[b].owner === i) t.activeBullets++;
+      }
+
+      let cmd = { move: 0, turn: 0, shoot: false };
+      if (aiFns[i]) {
+        try {
+          const out = aiFns[i](buildStateFor(i));
+          if (out && typeof out === "object") {
+            cmd.move = clamp(Number(out.move) || 0, -1, 1);
+            cmd.turn = clamp(Number(out.turn) || 0, -1, 1);
+            cmd.shoot = !!out.shoot;
+          }
+        } catch (err) {
+          const statusEl = document.getElementById(i === 0 ? "p1Status" : "p2Status");
+          statusEl.className = "status-bar err";
+          statusEl.textContent = (i === 0 ? "[蓝方 P1]" : "[粉方 P2]") + " 运行异常: " + err.message;
+        }
+      }
+
+      t.angle += cmd.turn * CONFIG.turnSpeed * dt;
+      const spd = cmd.move * CONFIG.tankSpeed;
+      t.vx = Math.cos(t.angle) * spd;
+      t.vy = Math.sin(t.angle) * spd;
+      t.x += t.vx * dt;
+      t.y += t.vy * dt;
+      resolveTankWalls(t);
+
+      if (cmd.shoot && t.reload <= 0 && t.activeBullets < CONFIG.maxBulletsPerTank) {
+        const muzzle = t.radius + 6;
+        bullets.push({
+          owner: i,
+          x: t.x + Math.cos(t.angle) * muzzle,
+          y: t.y + Math.sin(t.angle) * muzzle,
+          vx: Math.cos(t.angle) * CONFIG.bulletSpeed,
+          vy: Math.sin(t.angle) * CONFIG.bulletSpeed,
+          radius: CONFIG.bulletRadius,
+          age: 0,
+          bounces: 0,
+          trail: []
+        });
+        t.reload = CONFIG.reloadTime;
+      }
+    }
+
+    // 2. 子弹 4 倍子步进反射与命中检测
+    const subSteps = 4;
+    const subDt = dt / subSteps;
+    const hitPad = CONFIG.bulletRadius + CONFIG.wallThickness * 0.5;
+
+    for (let bi = bullets.length - 1; bi >= 0; bi--) {
+      const b = bullets[bi];
+      let remove = false;
+      for (let s = 0; s < subSteps; s++) {
+        b.age += subDt;
+        b.x += b.vx * subDt;
+        b.y += b.vy * subDt;
+
+        // 墙面反弹
+        for (let wi = 0; wi < walls.length; wi++) {
+          const w = walls[wi];
+          const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
+          const lenSq = wx * wx + wy * wy || 1;
+          const u = clamp(((b.x - w.x1) * wx + (b.y - w.y1) * wy) / lenSq, 0, 1);
+          const cx = w.x1 + wx * u, cy = w.y1 + wy * u;
+          const dx = b.x - cx, dy = b.y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < hitPad && dist > 1e-5) {
+            const nx = dx / dist, ny = dy / dist;
+            const dot = b.vx * nx + b.vy * ny;
+            if (dot < 0) {
+              b.vx -= 2 * dot * nx;
+              b.vy -= 2 * dot * ny;
+              b.bounces++;
+              addSparks(cx, cy, "#f59e0b", 4);
+            }
+            b.x = cx + nx * (hitPad + 0.5);
+            b.y = cy + ny * (hitPad + 0.5);
+            if (b.bounces > CONFIG.maxBounces) { remove = true; break; }
+          }
+        }
+        if (remove) break;
+
+        // 坦克命中检测
+        for (let ti = 0; ti < 2; ti++) {
+          const t = tanks[ti];
+          if (!t.alive) continue;
+          if (b.owner === ti && b.age < CONFIG.selfDamageAge) continue;
+          if (Math.hypot(b.x - t.x, b.y - t.y) < t.radius + b.radius) {
+            t.alive = false;
+            remove = true;
+            addSparks(t.x, t.y, t.color, 22);
+            break;
+          }
+        }
+        if (remove) break;
+      }
+
+      if (!remove) {
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 7) b.trail.shift();
+      }
+      if (remove || b.age > 9) {
+        bullets.splice(bi, 1);
+      }
+    }
+
+    // 3. 火花更新
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life <= 0) sparks.splice(i, 1);
+    }
+
+    // 4. 胜负判定
+    if (!tanks[0].alive || !tanks[1].alive) {
+      roundOver = true;
+      roundOverTimer = 1.6;
+      if (tanks[0].alive && !tanks[1].alive) {
+        scores[0]++;
+        showBanner(scores[0] >= 5 ? "🏆 蓝方 P1 赢得 BO9 冠军！" : "🔵 蓝方 P1 拿下本局！");
+      } else if (!tanks[0].alive && tanks[1].alive) {
+        scores[1]++;
+        showBanner(scores[1] >= 5 ? "🏆 粉方 P2 赢得 BO9 冠军！" : "💖 粉方 P2 拿下本局！");
+      } else {
+        showBanner("💥 同归于尽 · 平局！");
+      }
+      updateScoreUI();
+    }
+
+    // 5. 录制本局内存回放（最多保留 900 帧）
+    if (historyFrames.length < 900) {
+      historyFrames.push({
+        time: roundTime,
+        tanks: tanks.map(function (t) { return { x: t.x, y: t.y, angle: t.angle, alive: t.alive, color: t.color, dark: t.dark }; }),
+        bullets: bullets.map(function (b) { return { x: b.x, y: b.y, owner: b.owner }; })
+      });
+      updateReplaySlider();
+    }
+  }
+
+  function renderFrame(frame) {
+    ctx.fillStyle = "#eae7df";
+    ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+
+    // 浅网格背景
+    ctx.strokeStyle = "rgba(0,0,0,0.04)";
+    ctx.lineWidth = 1;
+    for (let x = CONFIG.cellSize; x < CONFIG.width; x += CONFIG.cellSize) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CONFIG.height); ctx.stroke();
+    }
+    for (let y = CONFIG.cellSize; y < CONFIG.height; y += CONFIG.cellSize) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CONFIG.width, y); ctx.stroke();
+    }
+
+    // 迷宫墙
+    ctx.strokeStyle = "#2d313d";
+    ctx.lineWidth = CONFIG.wallThickness;
+    ctx.lineCap = "round";
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+    }
+
+    const drawBullets = frame ? frame.bullets : bullets;
+    for (let i = 0; i < drawBullets.length; i++) {
+      const b = drawBullets[i];
+      if (!frame && b.trail && b.trail.length > 1) {
+        ctx.strokeStyle = b.owner === 0 ? "rgba(59,130,246,0.35)" : "rgba(236,72,153,0.35)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(b.trail[0].x, b.trail[0].y);
+        for (let k = 1; k < b.trail.length; k++) ctx.lineTo(b.trail[k].x, b.trail[k].y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = b.owner === 0 ? "#1d4ed8" : "#be185d";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, CONFIG.bulletRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const drawTanks = frame ? frame.tanks : tanks;
+    for (let i = 0; i < drawTanks.length; i++) {
+      const t = drawTanks[i];
+      if (!t.alive) continue;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
+      ctx.fillStyle = t.dark;
+      ctx.fillRect(-15, -13, 30, 6);
+      ctx.fillRect(-15, 7, 30, 6);
+      ctx.fillStyle = t.color;
+      ctx.fillRect(-13, -10, 26, 20);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(4, -3, 16, 6);
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (!frame) {
+      for (let i = 0; i < sparks.length; i++) {
+        const p = sparks[i];
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = clamp(p.life * 2, 0, 1);
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    document.getElementById("roundTimer").textContent = "R" + roundNum + " · " + (frame ? frame.time : roundTime).toFixed(1) + "s";
+  }
+
+  function updateScoreUI() {
+    document.getElementById("p1Score").textContent = scores[0];
+    document.getElementById("p2Score").textContent = scores[1];
+    document.getElementById("vsP1").textContent = scores[0];
+    document.getElementById("vsP2").textContent = scores[1];
+  }
+
+  function showBanner(text) {
+    document.getElementById("bannerText").textContent = text;
+    document.getElementById("banner").classList.add("show");
+  }
+  function hideBanner() {
+    document.getElementById("banner").classList.remove("show");
+  }
+
+  function updateReplaySlider() {
+    const slider = document.getElementById("replaySlider");
+    const maxIdx = Math.max(0, historyFrames.length - 1);
+    slider.max = maxIdx;
+    slider.disabled = maxIdx === 0;
+    if (replayIndex < 0) {
+      slider.value = maxIdx;
+      document.getElementById("replayLabel").textContent = "实时";
+    }
+  }
+
+  // UI 事件绑定
+  function loadPreset(idx, key) {
+    const ta = document.getElementById(idx === 0 ? "p1Code" : "p2Code");
+    const nameEl = document.getElementById(idx === 0 ? "p1NameDisplay" : "p2NameDisplay");
+    if (PRESETS[key]) {
+      ta.value = PRESETS[key].code;
+      nameEl.textContent = PRESETS[key].name;
+      compileAI(idx, ta.value);
+    } else {
+      nameEl.textContent = "自定义 AI";
+    }
+  }
+
+  document.getElementById("p1Preset").addEventListener("change", function (e) { loadPreset(0, e.target.value); });
+  document.getElementById("p2Preset").addEventListener("change", function (e) { loadPreset(1, e.target.value); });
+
+  document.getElementById("p1Apply").addEventListener("click", function () {
+    document.getElementById("p1Preset").value = "custom";
+    document.getElementById("p1NameDisplay").textContent = "自定义 AI";
+    compileAI(0, document.getElementById("p1Code").value);
+    startRound(false);
+  });
+  document.getElementById("p2Apply").addEventListener("click", function () {
+    document.getElementById("p2Preset").value = "custom";
+    document.getElementById("p2NameDisplay").textContent = "自定义 AI";
+    compileAI(1, document.getElementById("p2Code").value);
+    startRound(false);
+  });
+
+  // 剪贴板导入 + 手机弹窗兜底
+  let modalTargetIdx = 0;
+  function openPasteModal(idx) {
+    modalTargetIdx = idx;
+    document.getElementById("modalTitle").textContent = idx === 0 ? "📥 粘贴蓝方 P1 代码" : "📥 粘贴粉方 P2 代码";
+    const mt = document.getElementById("modalTextarea");
+    mt.value = "";
+    document.getElementById("modalCount").textContent = "已粘贴 0 字符";
+    document.getElementById("pasteModal").classList.add("open");
+    setTimeout(function () { mt.focus(); }, 60);
+  }
+
+  async function handleClipboardImport(idx) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        if (txt && txt.trim().length > 0) {
+          document.getElementById(idx === 0 ? "p1Code" : "p2Code").value = txt;
+          document.getElementById(idx === 0 ? "p1Preset" : "p2Preset").value = "custom";
+          document.getElementById(idx === 0 ? "p1NameDisplay" : "p2NameDisplay").textContent = "自定义 AI";
+          compileAI(idx, txt);
+          startRound(false);
+          return;
+        }
+      }
+    } catch (e) {}
+    openPasteModal(idx);
+  }
+
+  document.getElementById("p1Import").addEventListener("click", function () { handleClipboardImport(0); });
+  document.getElementById("p2Import").addEventListener("click", function () { handleClipboardImport(1); });
+  document.getElementById("modalTextarea").addEventListener("input", function (e) {
+    document.getElementById("modalCount").textContent = "已粘贴 " + e.target.value.length + " 字符";
+  });
+  document.getElementById("modalCancel").addEventListener("click", function () {
+    document.getElementById("pasteModal").classList.remove("open");
+  });
+  document.getElementById("modalConfirm").addEventListener("click", function () {
+    const txt = document.getElementById("modalTextarea").value;
+    if (txt.trim().length > 0) {
+      document.getElementById(modalTargetIdx === 0 ? "p1Code" : "p2Code").value = txt;
+      document.getElementById(modalTargetIdx === 0 ? "p1Preset" : "p2Preset").value = "custom";
+      document.getElementById(modalTargetIdx === 0 ? "p1NameDisplay" : "p2NameDisplay").textContent = "自定义 AI";
+      compileAI(modalTargetIdx, txt);
+      startRound(false);
+    }
+    document.getElementById("pasteModal").classList.remove("open");
+  });
+
+  document.getElementById("btnPlayPause").addEventListener("click", function () {
+    paused = !paused;
+    if (!paused) replayIndex = -1;
+    this.textContent = paused ? "▶ 继续" : "⏸ 暂停";
+  });
+  document.getElementById("btnNextRound").addEventListener("click", function () { startRound(false); });
+  document.getElementById("btnResetMatch").addEventListener("click", function () { startRound(true); });
+
+  const spdBtns = document.querySelectorAll(".spd-btn");
+  for (let i = 0; i < spdBtns.length; i++) {
+    spdBtns[i].addEventListener("click", function () {
+      speedMul = Number(this.getAttribute("data-spd")) || 1;
+      for (let k = 0; k < spdBtns.length; k++) spdBtns[k].classList.remove("active");
+      this.classList.add("active");
+    });
+  }
+
+  document.getElementById("replaySlider").addEventListener("input", function (e) {
+    paused = true;
+    document.getElementById("btnPlayPause").textContent = "▶ 继续";
+    replayIndex = Number(e.target.value);
+    document.getElementById("replayLabel").textContent = "第 " + (replayIndex + 1) + " 帧";
+  });
+
+  // 初始化
+  loadPreset(0, "chaser");
+  loadPreset(1, "patrol");
+  startRound(true);
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (!paused && replayIndex < 0) {
+      const steps = speedMul >= 2 ? 2 : 1;
+      const stepDt = (rawDt * speedMul) / steps;
+      for (let s = 0; s < steps; s++) stepPhysics(stepDt);
+    }
+    if (replayIndex >= 0 && historyFrames[replayIndex]) {
+      renderFrame(historyFrames[replayIndex]);
+    } else {
+      renderFrame(null);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
