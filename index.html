@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>坦克动荡 · AI 竞技擂台 (2~5人自由对战版)</title>
+<title>坦克动荡 · AI 竞技擂台 (2~8人 · 混战/任意组队版)</title>
 <style>
   :root {
     --bg: #0f1219;
@@ -11,11 +11,6 @@
     --panel-border: #262e42;
     --text: #e6eaf5;
     --muted: #8b95b0;
-    --p1: #3b82f6;
-    --p2: #ec4899;
-    --p3: #10b981;
-    --p4: #f59e0b;
-    --p5: #a855f7;
     --accent: #f59e0b;
     --danger: #ef4444;
     --ok: #10b981;
@@ -25,9 +20,9 @@
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    line-height: 1.5;
+    line-height: 1.45;
     padding: 12px;
-    max-width: 1140px;
+    max-width: 1180px;
     margin: 0 auto;
   }
   header {
@@ -41,7 +36,7 @@
   .brand {
     font-size: 18px;
     font-weight: 800;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -56,17 +51,42 @@
     border: 1px solid rgba(16, 185, 129, 0.35);
     font-weight: 600;
   }
-  .mode-bar {
+
+  .setup-bar {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .setup-row {
     display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
   }
-  .mode-label {
+  .setup-label {
     font-size: 12px;
     color: var(--muted);
+    font-weight: 700;
     margin-right: 2px;
   }
+  .divider {
+    width: 1px;
+    height: 18px;
+    background: var(--panel-border);
+    margin: 0 4px;
+  }
+
+  .team-toolbar {
+    display: none;
+    padding-top: 8px;
+    border-top: 1px solid var(--panel-border);
+  }
+  .team-toolbar.show { display: flex; }
 
   .match-meta {
     display: flex;
@@ -96,55 +116,118 @@
     color: var(--ok);
     font-weight: 700;
   }
-
-  .scoreboard {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 8px;
-    margin-bottom: 10px;
+  .meta-warn {
+    color: #fca5a5;
+    font-weight: 700;
+    font-size: 12px;
   }
-  .score-card {
+
+  .team-scoreboard {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .team-scoreboard.show { display: grid; }
+  .team-card {
     background: var(--panel);
     border: 1px solid var(--panel-border);
-    border-radius: 11px;
-    padding: 9px 12px;
+    border-radius: 10px;
+    padding: 7px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+  .team-card-left {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .team-card-title {
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .team-card-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .team-card-score {
+    font-size: 24px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .scoreboard.dense {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+  .score-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     min-width: 0;
     cursor: pointer;
     transition: transform 0.12s, opacity 0.2s, box-shadow 0.15s;
   }
   .score-card:hover { transform: translateY(-1px); }
-  .score-card.selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
-  .score-card.dead { opacity: 0.48; filter: grayscale(0.35); }
+  .score-card.selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.32); }
+  .score-card.dead { opacity: 0.45; filter: grayscale(0.35); }
   .score-info { min-width: 0; flex: 1; }
   .score-tag {
     font-size: 11px;
     font-weight: 800;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
+    flex-wrap: wrap;
   }
   .score-name {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 1px;
   }
   .score-sub {
     font-size: 11px;
     color: var(--muted);
-    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
   }
   .score-num {
-    font-size: 24px;
+    font-size: 21px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
+  .team-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    cursor: pointer;
+    user-select: none;
+  }
+  .team-pill:hover { filter: brightness(1.15); }
 
   .arena-wrap {
     background: var(--panel);
@@ -176,10 +259,10 @@
     align-items: flex-end;
     gap: 5px;
     pointer-events: none;
-    max-width: 65%;
+    max-width: 68%;
   }
   .kill-item {
-    background: rgba(15, 18, 25, 0.82);
+    background: rgba(15, 18, 25, 0.84);
     color: #f8fafc;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
@@ -224,16 +307,18 @@
     color: var(--text);
     border: 1px solid #343e57;
     border-radius: 8px;
-    padding: 7px 12px;
-    font-size: 13px;
+    padding: 6px 11px;
+    font-size: 12.5px;
     font-weight: 600;
     transition: background 0.15s, border-color 0.15s;
   }
   button, select { cursor: pointer; }
   button:hover { background: #2d364d; }
-  button.primary { background: var(--p1); border-color: var(--p1); color: #fff; }
+  button.primary { background: #3b82f6; border-color: #3b82f6; color: #fff; }
   button.primary:hover { background: #2563eb; }
   button.active { background: var(--accent); border-color: var(--accent); color: #111; }
+  button.mode-active { background: #10b981; border-color: #10b981; color: #052e16; font-weight: 800; }
+  button.ff-on { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5; }
   .spacer { flex: 1; }
 
   .replay-bar {
@@ -260,19 +345,19 @@
   .player-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     border-bottom: 1px solid var(--panel-border);
     padding-bottom: 10px;
   }
   .tab-btn {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 13px;
-    border-radius: 9px;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
     background: #1d2333;
     border: 1px solid #2e3750;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
   }
   .tab-btn.active-tab {
@@ -281,16 +366,13 @@
     color: #fff;
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     display: inline-block;
     flex-shrink: 0;
   }
-  .tab-err {
-    font-size: 11px;
-    color: #fca5a5;
-  }
+  .tab-err { font-size: 11px; color: #fca5a5; }
 
   .editor-toolbar {
     display: flex;
@@ -299,13 +381,13 @@
     gap: 8px;
   }
   .name-input {
-    width: 165px;
+    width: 150px;
     background: #0b0e14;
     font-weight: 700;
   }
   textarea.code-area {
     width: 100%;
-    height: 250px;
+    height: 245px;
     background: #0b0e14;
     color: #dbe4ff;
     border: 1px solid #283044;
@@ -341,7 +423,6 @@
     border-color: rgba(239, 68, 68, 0.35);
   }
 
-  /* 手机/沙盒兜底粘贴弹窗 */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -384,9 +465,9 @@
     gap: 8px;
   }
   @media (max-width: 760px) {
-    .scoreboard { grid-template-columns: repeat(2, 1fr); }
-    .score-num { font-size: 20px; }
-    .name-input { width: 130px; }
+    .scoreboard, .scoreboard.dense { grid-template-columns: repeat(2, 1fr); }
+    .score-num { font-size: 19px; }
+    .name-input { width: 125px; }
   }
 </style>
 </head>
@@ -395,27 +476,49 @@
 <header>
   <div class="brand">
     <span>🎮 坦克动荡 · AI 竞技擂台</span>
-    <span class="badge">2~5人自由对战</span>
+    <span class="badge">2~8人 · 混战 / 任意组队</span>
   </div>
-  <div class="mode-bar">
-    <span class="mode-label">对战人数:</span>
-    <button class="cnt-btn" data-cnt="2">2人 1v1</button>
-    <button class="cnt-btn" data-cnt="3">3人混战</button>
-    <button class="cnt-btn" data-cnt="4">4人混战</button>
-    <button class="cnt-btn active" data-cnt="5">5人混战</button>
-  </div>
+  <div style="font-size:12px;color:var(--muted);">支持 1v2 / 1v3 / 2v2 / 1v7 / 多队混战等任意编队</div>
 </header>
+
+<section class="setup-bar">
+  <div class="setup-row">
+    <span class="setup-label">对战模式:</span>
+    <button class="mode-btn mode-active" data-mode="ffa">⚔ 自由混战 (FFA)</button>
+    <button class="mode-btn" data-mode="team">🛡 队伍模式 (任意分队)</button>
+    <span class="divider"></span>
+    <span class="setup-label">参战人数:</span>
+    <button class="cnt-btn" data-cnt="2">2人</button>
+    <button class="cnt-btn" data-cnt="3">3人</button>
+    <button class="cnt-btn" data-cnt="4">4人</button>
+    <button class="cnt-btn" data-cnt="5">5人</button>
+    <button class="cnt-btn" data-cnt="6">6人</button>
+    <button class="cnt-btn" data-cnt="7">7人</button>
+    <button class="cnt-btn active" data-cnt="8">8人</button>
+  </div>
+  <div class="setup-row team-toolbar" id="teamToolbar">
+    <span class="setup-label">快捷排阵:</span>
+    <button id="btnSplitEven">⚖ 均分两队</button>
+    <button id="btnSplitBoss">👑 1v多 Boss战</button>
+    <button id="btnSplit4">🔀 四队混战</button>
+    <span class="divider"></span>
+    <button id="btnToggleFF">🛡 友伤: 关</button>
+    <span style="font-size:12px;color:var(--muted);">💡 点击下方任意选手卡片上的队伍标签，即可自由切换 A/B/C/D 队，组成任意对阵！</span>
+  </div>
+</section>
 
 <section class="match-meta">
   <div class="meta-group">
-    <span id="modeTitle" style="font-weight:800;">5人吃鸡混战 · 先5胜夺冠</span>
+    <span id="modeTitle" style="font-weight:800;">8人吃鸡混战 · 先5胜夺冠</span>
     <span class="meta-time" id="roundTimer">R1 · 0.0s</span>
-    <span class="meta-alive" id="aliveCounter">存活 5 / 5</span>
+    <span class="meta-alive" id="aliveCounter">存活 8 / 8</span>
+    <span class="meta-warn" id="teamWarn"></span>
   </div>
-  <div style="font-size:12px;color:var(--muted);">经典车体走A · 8次墙面反弹 · 0.25s防误伤 · 兼容1v1与多人AI</div>
+  <div style="font-size:12px;color:var(--muted);">8次反弹 · 0.25s防自伤 · 组队自动识别敌我</div>
 </section>
 
-<section class="scoreboard" id="scoreboard"></section>
+<section class="team-scoreboard" id="teamScoreboard"></section>
+<section class="scoreboard dense" id="scoreboard"></section>
 
 <section class="arena-wrap">
   <div class="canvas-box">
@@ -445,10 +548,16 @@
     <span class="dot" id="edDot"></span>
     <strong id="edTag" style="font-size:14px;">P1 · 蓝方</strong>
     <input type="text" class="name-input" id="edName" maxlength="16" placeholder="选手昵称">
+    <select id="edTeam" style="display:none;">
+      <option value="A">🟥 A队</option>
+      <option value="B">🟦 B队</option>
+      <option value="C">🟩 C队</option>
+      <option value="D">🟨 D队</option>
+    </select>
     <select id="edPreset">
       <option value="chaser">🤖 基础追击靶子</option>
       <option value="patrol">🛡 简单巡逻靶子</option>
-      <option value="ffa">⚡ 多人混战示范 AI</option>
+      <option value="ffa">⚡ 多人/组队示范 AI</option>
       <option value="custom">🛠 自定义 AI</option>
     </select>
     <div class="spacer"></div>
@@ -457,7 +566,7 @@
   </div>
   <textarea class="code-area" id="edCode" spellcheck="false"></textarea>
   <div class="api-hint">
-    接口说明：<code>state.me</code> 自身状态 · <code>state.enemy</code> 最近存活对手（无缝兼容旧 1v1 AI） · <code>state.enemies</code> 全部对手数组（多人 AI 专用） · <code>state.bullets</code> / <code>state.walls</code>
+    接口说明：<code>state.me</code>（含 <code>team</code>）· <code>state.enemy</code> 最近存活敌方（组队自动排除队友）· <code>state.enemies</code> 全部敌方 · <code>state.allies</code> 全部队友 · <code>state.bullets</code>（含 <code>owner/team/isEnemy/isAlly</code>）
   </div>
   <div class="status-bar" id="edStatus">[P1] 编译通过 · 运行正常</div>
 </section>
@@ -496,18 +605,29 @@
     winTarget: 5
   };
 
+  const TEAMS = {
+    A: { id: "A", name: "A队", icon: "🟥", color: "#ef4444", bg: "rgba(239, 68, 68, 0.16)", border: "rgba(239, 68, 68, 0.55)" },
+    B: { id: "B", name: "B队", icon: "🟦", color: "#3b82f6", bg: "rgba(59, 130, 246, 0.16)", border: "rgba(59, 130, 246, 0.55)" },
+    C: { id: "C", name: "C队", icon: "🟩", color: "#10b981", bg: "rgba(16, 185, 129, 0.16)", border: "rgba(16, 185, 129, 0.55)" },
+    D: { id: "D", name: "D队", icon: "🟨", color: "#eab308", bg: "rgba(234, 179, 8, 0.16)",  border: "rgba(234, 179, 8, 0.55)" }
+  };
+  const TEAM_ORDER = ["A", "B", "C", "D"];
+
   const PLAYER_META = [
-    { id: 0, label: "P1 · 蓝方", short: "P1", icon: "🔵", color: "#3b82f6", dark: "#1d4ed8", bg: "rgba(59, 130, 246, 0.14)", border: "rgba(59, 130, 246, 0.48)", defaultPreset: "chaser", defaultName: "蓝方追击" },
-    { id: 1, label: "P2 · 粉方", short: "P2", icon: "💖", color: "#ec4899", dark: "#be185d", bg: "rgba(236, 72, 153, 0.14)", border: "rgba(236, 72, 153, 0.48)", defaultPreset: "ffa",    defaultName: "粉方猎手" },
-    { id: 2, label: "P3 · 绿方", short: "P3", icon: "🟢", color: "#10b981", dark: "#047857", bg: "rgba(16, 185, 129, 0.14)", border: "rgba(16, 185, 129, 0.48)", defaultPreset: "patrol", defaultName: "绿方巡逻" },
-    { id: 3, label: "P4 · 橙方", short: "P4", icon: "🟠", color: "#f59e0b", dark: "#b45309", bg: "rgba(245, 158, 11, 0.14)", border: "rgba(245, 158, 11, 0.48)", defaultPreset: "ffa",    defaultName: "橙方突击" },
-    { id: 4, label: "P5 · 紫方", short: "P5", icon: "🟣", color: "#a855f7", dark: "#7e22ce", bg: "rgba(168, 85, 247, 0.14)", border: "rgba(168, 85, 247, 0.48)", defaultPreset: "patrol", defaultName: "紫方游走" }
+    { id: 0, label: "P1 · 蓝", short: "P1", icon: "🔵", color: "#3b82f6", dark: "#1d4ed8", bg: "rgba(59, 130, 246, 0.14)", border: "rgba(59, 130, 246, 0.48)", defaultPreset: "ffa",    defaultName: "P1 蓝翼", defaultTeam: "A" },
+    { id: 1, label: "P2 · 粉", short: "P2", icon: "💖", color: "#ec4899", dark: "#be185d", bg: "rgba(236, 72, 153, 0.14)", border: "rgba(236, 72, 153, 0.48)", defaultPreset: "ffa",    defaultName: "P2 粉刃", defaultTeam: "B" },
+    { id: 2, label: "P3 · 绿", short: "P3", icon: "🟢", color: "#10b981", dark: "#047857", bg: "rgba(16, 185, 129, 0.14)", border: "rgba(16, 185, 129, 0.48)", defaultPreset: "patrol", defaultName: "P3 翠影", defaultTeam: "A" },
+    { id: 3, label: "P4 · 橙", short: "P4", icon: "🟠", color: "#f59e0b", dark: "#b45309", bg: "rgba(245, 158, 11, 0.14)", border: "rgba(245, 158, 11, 0.48)", defaultPreset: "chaser", defaultName: "P4 烈焰", defaultTeam: "B" },
+    { id: 4, label: "P5 · 紫", short: "P5", icon: "🟣", color: "#a855f7", dark: "#7e22ce", bg: "rgba(168, 85, 247, 0.14)", border: "rgba(168, 85, 247, 0.48)", defaultPreset: "ffa",    defaultName: "P5 紫电", defaultTeam: "A" },
+    { id: 5, label: "P6 · 青", short: "P6", icon: "🩵", color: "#06b6d4", dark: "#0e7490", bg: "rgba(6, 182, 212, 0.14)",  border: "rgba(6, 182, 212, 0.48)",  defaultPreset: "patrol", defaultName: "P6 寒霜", defaultTeam: "B" },
+    { id: 6, label: "P7 · 红", short: "P7", icon: "🔴", color: "#ef4444", dark: "#b91c1c", bg: "rgba(239, 68, 68, 0.14)",  border: "rgba(239, 68, 68, 0.48)",  defaultPreset: "chaser", defaultName: "P7 赤锋", defaultTeam: "A" },
+    { id: 7, label: "P8 · 黄", short: "P8", icon: "🟡", color: "#84cc16", dark: "#4d7c0f", bg: "rgba(132, 204, 22, 0.14)", border: "rgba(132, 204, 22, 0.48)", defaultPreset: "patrol", defaultName: "P8 柠雷", defaultTeam: "B" }
   ];
 
   const PRESETS = {
     chaser: {
       name: "基础追击靶子",
-      code: `// 🤖 基础追击靶子（自动追击最近存活对手）
+      code: `// 🤖 基础追击靶子（自动追击最近存活敌方，组队模式下不打队友）
 function update(state) {
   const { me, enemy } = state;
   if (!enemy || !enemy.alive) return { move: 0, turn: 0, shoot: false };
@@ -525,7 +645,7 @@ function update(state) {
     },
     patrol: {
       name: "简单巡逻靶子",
-      code: `// 🛡 简单巡逻靶子（游走射击）
+      code: `// 🛡 简单巡逻靶子（游走射击，兼容混战与组队）
 function update(state) {
   const { me, enemy, time } = state;
   if (!enemy || !enemy.alive) return { move: 0, turn: 0, shoot: false };
@@ -540,23 +660,23 @@ function update(state) {
 }`
     },
     ffa: {
-      name: "多人混战示范 AI",
-      code: `// ⚡ 多人混战示范 AI（使用 state.enemies[] 躲弹 + 选最近目标点射）
+      name: "多人/组队示范 AI",
+      code: `// ⚡ 多人/组队示范 AI（利用 state.enemies[] 选近敌 + 躲避真实威胁弹）
 function update(state) {
   const { me, enemies, bullets } = state;
   const alive = (enemies || []).filter(e => e.alive);
   if (alive.length === 0) return { move: 0, turn: 0, shoot: false };
 
-  // 1. 选最近存活目标
   let target = alive[0], bestD = Infinity;
   for (const e of alive) {
     const d = Math.hypot(e.x - me.x, e.y - me.y);
     if (d < bestD) { bestD = d; target = e; }
   }
 
-  // 2. 简易近身躲弹
   let dodgeX = 0, dodgeY = 0, danger = false;
   for (const b of (bullets || [])) {
+    // 组队关友伤时 isEnemy=false 且 isAlly=true 的队友弹自动忽略
+    if (b.isAlly && !b.isEnemy) continue;
     if (!b.isEnemy && b.age < 0.2) continue;
     const dx = me.x - b.x, dy = me.y - b.y;
     const d = Math.hypot(dx, dy);
@@ -590,14 +710,18 @@ function update(state) {
   const canvas = document.getElementById("arenaCanvas");
   const ctx = canvas.getContext("2d");
 
-  let playerCount = 5;
+  let battleMode = "ffa"; // "ffa" | "team"
+  let playerCount = 8;
+  let friendlyFire = false;
   let activeEditorIdx = 0;
 
-  // 5 路持久化选手槽位（切换 2~5 人时保留所有已粘贴代码）
+  const teamScores = { A: 0, B: 0, C: 0, D: 0 };
+
   const slots = PLAYER_META.map(m => ({
     id: m.id,
     name: m.defaultName,
     preset: m.defaultPreset,
+    team: m.defaultTeam,
     code: PRESETS[m.defaultPreset].code,
     fn: null,
     statusText: "[" + m.short + "] 等待编译",
@@ -617,14 +741,47 @@ function update(state) {
   let speedMul = 1;
   let roundOver = false;
   let roundOverTimer = 0;
+  let roundValidTeams = true;
   let historyFrames = [];
   let replayIndex = -1;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  function getActiveTeamCounts() {
+    const counts = {};
+    for (let i = 0; i < playerCount; i++) {
+      const tm = slots[i].team;
+      counts[tm] = (counts[tm] || 0) + 1;
+    }
+    return counts;
+  }
+
+  function getMatchupFormula() {
+    if (battleMode === "ffa") {
+      return playerCount === 2 ? "1v1 经典对决" : (playerCount + "人吃鸡混战");
+    }
+    const counts = getActiveTeamCounts();
+    const parts = [];
+    const detail = [];
+    for (let i = 0; i < TEAM_ORDER.length; i++) {
+      const id = TEAM_ORDER[i];
+      if (counts[id]) {
+        parts.push(counts[id]);
+        detail.push(id + ":" + counts[id]);
+      }
+    }
+    if (parts.length < 2) return "队伍模式 (仅1队·请分队)";
+    return "队伍模式 · " + parts.join("v") + " (" + detail.join(" vs ") + ")";
+  }
+
+  function isSameTeam(idxA, idxB) {
+    if (battleMode !== "team") return false;
+    return slots[idxA].team === slots[idxB].team;
+  }
+
   function addKillFeed(text) {
     killEvents.push({ text, ttl: 3.4 });
-    if (killEvents.length > 4) killEvents.shift();
+    if (killEvents.length > 5) killEvents.shift();
     renderKillFeed();
   }
 
@@ -639,7 +796,7 @@ function update(state) {
     }
   }
 
-  // 生成带环路的 12x8 迷宫（人数越多，适度多拆内墙保证多路线博弈）
+  // 生成带环路迷宫（人数越多，适度提高开口率保证 8 人流畅走位）
   function generateMaze() {
     const cols = Math.round(CONFIG.width / CONFIG.cellSize);
     const rows = Math.round(CONFIG.height / CONFIG.cellSize);
@@ -683,7 +840,7 @@ function update(state) {
       }
     }
 
-    const openProb = playerCount <= 2 ? 0.22 : (playerCount <= 4 ? 0.26 : 0.30);
+    const openProb = playerCount <= 2 ? 0.22 : (playerCount <= 4 ? 0.26 : (playerCount <= 6 ? 0.32 : 0.38));
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (c < cols - 1 && rightWall[r][c] && Math.random() < openProb) rightWall[r][c] = false;
@@ -711,19 +868,20 @@ function update(state) {
     return segs;
   }
 
-  // 最大化最小两两间距的多人安全出生点采样
+  // 多人/组队安全出生点采样（组队模式优先拉大敌我间距，1v7 也不贴脸）
   function spawnTanks() {
     const cols = Math.round(CONFIG.width / CONFIG.cellSize);
     const rows = Math.round(CONFIG.height / CONFIG.cellSize);
     const CS = CONFIG.cellSize;
 
     let bestCells = null;
-    let bestMinDist = -1;
-    const targetMin = playerCount <= 2 ? 5.2 : (playerCount <= 3 ? 4.2 : 3.5);
+    let bestScore = -1;
+    const targetScore = playerCount <= 2 ? 5.2 : (playerCount <= 4 ? 3.8 : (playerCount <= 6 ? 3.0 : 2.5));
 
-    for (let attempt = 0; attempt < 90; attempt++) {
+    for (let attempt = 0; attempt < 120; attempt++) {
       const picked = [];
-      let minPair = Infinity;
+      let minAll = Infinity;
+      let minEnemy = Infinity;
       let valid = true;
       for (let p = 0; p < playerCount; p++) {
         let chosen = null;
@@ -739,25 +897,28 @@ function update(state) {
         if (!chosen) { valid = false; break; }
         for (let j = 0; j < picked.length; j++) {
           const d = Math.hypot(chosen[0] - picked[j][0], chosen[1] - picked[j][1]);
-          if (d < minPair) minPair = d;
+          if (d < minAll) minAll = d;
+          if (!isSameTeam(p, j) && d < minEnemy) minEnemy = d;
         }
         picked.push(chosen);
       }
       if (!valid) continue;
-      if (minPair > bestMinDist) {
-        bestMinDist = minPair;
+      const effScore = (minEnemy < Infinity) ? (minEnemy * 0.7 + minAll * 0.3) : minAll;
+      if (effScore > bestScore) {
+        bestScore = effScore;
         bestCells = picked;
-        if (bestMinDist >= targetMin) break;
+        if (bestScore >= targetScore && minAll >= 2.0) break;
       }
     }
 
     tanks = [];
     for (let i = 0; i < playerCount; i++) {
       const meta = PLAYER_META[i];
-      const cell = bestCells ? bestCells[i] : [i * 2 % cols, Math.floor(i * 2 / cols) % rows];
+      const cell = bestCells ? bestCells[i] : [(i * 2) % cols, Math.floor((i * 2) / cols) % rows];
       tanks.push({
         id: i,
         name: slots[i].name || meta.defaultName,
+        team: battleMode === "team" ? slots[i].team : null,
         x: (cell[0] + 0.5) * CS,
         y: (cell[1] + 0.5) * CS,
         angle: Math.random() * Math.PI * 2,
@@ -778,8 +939,14 @@ function update(state) {
         slots[i].score = 0;
         slots[i].kills = 0;
       }
+      for (let i = 0; i < TEAM_ORDER.length; i++) teamScores[TEAM_ORDER[i]] = 0;
       roundNum = 1;
     }
+
+    const activeTeams = Object.keys(getActiveTeamCounts());
+    roundValidTeams = (battleMode === "ffa") || (activeTeams.length >= 2);
+    document.getElementById("teamWarn").textContent = roundValidTeams ? "" : "⚠ 当前全员同队，请把至少 1 人切到其他队伍";
+
     walls = generateMaze();
     spawnTanks();
     bullets = [];
@@ -821,7 +988,9 @@ function update(state) {
 
   function buildStateFor(idx) {
     const me = tanks[idx];
+    const myTeam = me.team;
     const enemies = [];
+    const allies = [];
     let nearestEnemy = null;
     let nearestDist = Infinity;
 
@@ -829,17 +998,20 @@ function update(state) {
       if (j === idx) continue;
       const t = tanks[j];
       const obj = {
-        id: t.id, name: t.name,
+        id: t.id, name: t.name, team: t.team,
         x: t.x, y: t.y, angle: t.angle, vx: t.vx, vy: t.vy,
         radius: t.radius, alive: t.alive, reload: t.reload, activeBullets: t.activeBullets
       };
-      enemies.push(obj);
-      if (t.alive) {
-        const d = Math.hypot(t.x - me.x, t.y - me.y);
-        if (d < nearestDist) { nearestDist = d; nearestEnemy = obj; }
+      if (battleMode === "team" && t.team === myTeam) {
+        allies.push(obj);
+      } else {
+        enemies.push(obj);
+        if (t.alive) {
+          const d = Math.hypot(t.x - me.x, t.y - me.y);
+          if (d < nearestDist) { nearestDist = d; nearestEnemy = obj; }
+        }
       }
     }
-    // 兼容旧 1v1 AI：若无人存活也保证 state.enemy 非空
     if (!nearestEnemy && enemies.length > 0) nearestEnemy = enemies[0];
 
     let aliveCount = 0;
@@ -847,24 +1019,35 @@ function update(state) {
 
     return {
       me: {
-        id: me.id, name: me.name,
+        id: me.id, name: me.name, team: me.team,
         x: me.x, y: me.y, angle: me.angle, vx: me.vx, vy: me.vy,
         radius: me.radius, alive: me.alive, reload: me.reload, activeBullets: me.activeBullets
       },
       enemy: nearestEnemy,
       enemies: enemies,
+      allies: allies,
       bullets: bullets.map(function (b) {
+        const bTeam = battleMode === "team" ? slots[b.owner].team : null;
+        const isAlly = battleMode === "team" && b.owner !== idx && bTeam === myTeam;
+        // 组队关友伤时队友子弹不视为威胁，开友伤时视为需躲避威胁
+        const isEnemy = battleMode === "team"
+          ? (friendlyFire ? (b.owner !== idx) : (bTeam !== myTeam))
+          : (b.owner !== idx);
         return {
           x: b.x, y: b.y, vx: b.vx, vy: b.vy, radius: b.radius,
           age: b.age, bounces: b.bounces, maxBounces: CONFIG.maxBounces,
           owner: b.owner,
-          isEnemy: b.owner !== idx,
+          team: bTeam,
+          isAlly: isAlly,
+          isEnemy: isEnemy,
           life: Math.max(0, 9 - b.age)
         };
       }),
       walls: walls.map(function (w) { return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }; }),
       arena: { width: CONFIG.width, height: CONFIG.height },
       config: Object.assign({}, CONFIG),
+      mode: battleMode,
+      friendlyFire: friendlyFire,
       players: playerCount,
       aliveCount: aliveCount,
       time: roundTime
@@ -909,12 +1092,20 @@ function update(state) {
       if (changed) renderKillFeed();
     }
 
+    if (!roundValidTeams) return;
+
     if (roundOver) {
       roundOverTimer -= dt;
       if (roundOverTimer <= 0) {
         let hasChamp = false;
-        for (let i = 0; i < playerCount; i++) {
-          if (slots[i].score >= CONFIG.winTarget) { hasChamp = true; break; }
+        if (battleMode === "team") {
+          for (let i = 0; i < TEAM_ORDER.length; i++) {
+            if (teamScores[TEAM_ORDER[i]] >= CONFIG.winTarget) { hasChamp = true; break; }
+          }
+        } else {
+          for (let i = 0; i < playerCount; i++) {
+            if (slots[i].score >= CONFIG.winTarget) { hasChamp = true; break; }
+          }
         }
         if (hasChamp) {
           startRound(true);
@@ -928,7 +1119,7 @@ function update(state) {
 
     roundTime += dt;
 
-    // 1. 执行全部存活选手 AI 决策
+    // 1. 执行所有存活坦克 AI
     for (let i = 0; i < tanks.length; i++) {
       const t = tanks[i];
       if (!t.alive) continue;
@@ -980,7 +1171,7 @@ function update(state) {
       }
     }
 
-    // 2. 子弹 4 倍子步进反射与命中检测
+    // 2. 子弹 4 子步进反射与命中检测
     const subSteps = 4;
     const subDt = dt / subSteps;
     const hitPad = CONFIG.bulletRadius + CONFIG.wallThickness * 0.5;
@@ -1022,20 +1213,30 @@ function update(state) {
           const t = tanks[ti];
           if (!t.alive) continue;
           if (b.owner === ti && b.age < CONFIG.selfDamageAge) continue;
+          // 队伍模式关闭友伤时，队友子弹无害穿过队友
+          if (battleMode === "team" && !friendlyFire && b.owner !== ti && isSameTeam(b.owner, ti)) continue;
+
           if (Math.hypot(b.x - t.x, b.y - t.y) < t.radius + b.radius) {
             t.alive = false;
             remove = true;
             someoneDied = true;
             addSparks(t.x, t.y, t.color, 24);
             const victimMeta = PLAYER_META[ti];
+            const vTeamTag = t.team ? ("[" + t.team + "]") : "";
             if (b.owner === ti) {
-              addKillFeed("💥 " + victimMeta.icon + " " + t.name + " 自爆出局");
+              addKillFeed("💥 " + victimMeta.icon + vTeamTag + t.name + " 自爆出局");
             } else {
-              slots[b.owner].kills++;
+              const friendlyKill = isSameTeam(b.owner, ti);
+              if (!friendlyKill) slots[b.owner].kills++;
               const kMeta = PLAYER_META[b.owner];
-              const kName = tanks[b.owner] ? tanks[b.owner].name : slots[b.owner].name;
+              const kTank = tanks[b.owner];
+              const kName = kTank ? kTank.name : slots[b.owner].name;
+              const kTeamTag = (battleMode === "team") ? ("[" + slots[b.owner].team + "]") : "";
               const bTag = b.bounces > 0 ? " (" + b.bounces + "跳反弹)" : "";
-              addKillFeed(kMeta.icon + " " + kName + " 淘汰 " + victimMeta.icon + " " + t.name + bTag);
+              addKillFeed(
+                kMeta.icon + kTeamTag + kName + (friendlyKill ? " 误杀队友 " : " 淘汰 ") +
+                victimMeta.icon + vTeamTag + t.name + bTag
+              );
             }
             break;
           }
@@ -1061,35 +1262,58 @@ function update(state) {
       if (p.life <= 0) sparks.splice(i, 1);
     }
 
-    // 4. 多人存活与吃鸡胜负判定
+    // 4. 胜负判定（混战看存活人数，组队看存活队伍数）
     const aliveList = [];
     for (let i = 0; i < tanks.length; i++) if (tanks[i].alive) aliveList.push(tanks[i]);
-
     if (someoneDied) updateScoreUI();
 
-    if (aliveList.length <= 1) {
-      roundOver = true;
-      roundOverTimer = 1.8;
-      if (aliveList.length === 1) {
-        const w = aliveList[0];
-        slots[w.id].score++;
-        const meta = PLAYER_META[w.id];
-        const isChamp = slots[w.id].score >= CONFIG.winTarget;
-        showBanner(isChamp
-          ? ("🏆 " + meta.icon + " " + w.name + " 率先 " + CONFIG.winTarget + " 胜夺冠！")
-          : (meta.icon + " " + w.name + " 吃鸡拿下本局！"));
-      } else {
-        showBanner("💥 全员同归于尽 · 本局平局！");
+    if (battleMode === "team") {
+      const aliveTeams = new Set();
+      for (let i = 0; i < aliveList.length; i++) aliveTeams.add(aliveList[i].team);
+      if (aliveTeams.size <= 1) {
+        roundOver = true;
+        roundOverTimer = 1.8;
+        if (aliveTeams.size === 1) {
+          const winTeam = Array.from(aliveTeams)[0];
+          teamScores[winTeam]++;
+          for (let i = 0; i < playerCount; i++) {
+            if (slots[i].team === winTeam) slots[i].score++;
+          }
+          const tm = TEAMS[winTeam];
+          const isChamp = teamScores[winTeam] >= CONFIG.winTarget;
+          showBanner(isChamp
+            ? ("🏆 " + tm.icon + " " + tm.name + " 率先 " + CONFIG.winTarget + " 胜夺冠！")
+            : (tm.icon + " " + tm.name + " 赢得本局胜利！"));
+        } else {
+          showBanner("💥 全员同归于尽 · 本局平局！");
+        }
+        updateScoreUI();
       }
-      updateScoreUI();
+    } else {
+      if (aliveList.length <= 1) {
+        roundOver = true;
+        roundOverTimer = 1.8;
+        if (aliveList.length === 1) {
+          const w = aliveList[0];
+          slots[w.id].score++;
+          const meta = PLAYER_META[w.id];
+          const isChamp = slots[w.id].score >= CONFIG.winTarget;
+          showBanner(isChamp
+            ? ("🏆 " + meta.icon + " " + w.name + " 率先 " + CONFIG.winTarget + " 胜夺冠！")
+            : (meta.icon + " " + w.name + " 吃鸡拿下本局！"));
+        } else {
+          showBanner("💥 全员同归于尽 · 本局平局！");
+        }
+        updateScoreUI();
+      }
     }
 
-    // 5. 录制本局内存回放（最多保留 900 帧）
+    // 5. 录制回放（最多 900 帧）
     if (historyFrames.length < 900) {
       historyFrames.push({
         time: roundTime,
         tanks: tanks.map(function (t) {
-          return { id: t.id, name: t.name, x: t.x, y: t.y, angle: t.angle, alive: t.alive, color: t.color, dark: t.dark };
+          return { id: t.id, name: t.name, team: t.team, x: t.x, y: t.y, angle: t.angle, alive: t.alive, color: t.color, dark: t.dark };
         }),
         bullets: bullets.map(function (b) { return { x: b.x, y: b.y, owner: b.owner }; })
       });
@@ -1130,15 +1354,16 @@ function update(state) {
     for (let i = 0; i < drawBullets.length; i++) {
       const b = drawBullets[i];
       const meta = PLAYER_META[b.owner] || PLAYER_META[0];
+      const bColor = (battleMode === "team" && slots[b.owner]) ? TEAMS[slots[b.owner].team].color : meta.color;
       if (!frame && b.trail && b.trail.length > 1) {
-        ctx.strokeStyle = hexToRgba(meta.color, 0.36);
+        ctx.strokeStyle = hexToRgba(bColor, 0.38);
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(b.trail[0].x, b.trail[0].y);
         for (let k = 1; k < b.trail.length; k++) ctx.lineTo(b.trail[k].x, b.trail[k].y);
         ctx.stroke();
       }
-      ctx.fillStyle = meta.dark;
+      ctx.fillStyle = battleMode === "team" ? bColor : meta.dark;
       ctx.beginPath();
       ctx.arc(b.x, b.y, CONFIG.bulletRadius, 0, Math.PI * 2);
       ctx.fill();
@@ -1150,6 +1375,16 @@ function update(state) {
       const t = drawTanks[i];
       if (!t.alive) continue;
       aliveNum++;
+
+      // 队伍模式外围阵营光环
+      if (t.team && TEAMS[t.team]) {
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, CONFIG.tankRadius + 4.5, 0, Math.PI * 2);
+        ctx.strokeStyle = TEAMS[t.team].color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
       ctx.save();
       ctx.translate(t.x, t.y);
       ctx.rotate(t.angle);
@@ -1166,12 +1401,12 @@ function update(state) {
       ctx.fill();
       ctx.restore();
 
-      // 坦克上方清晰昵称标签（多人混战一目了然）
-      const tagText = t.name || PLAYER_META[t.id].short;
+      const prefix = t.team ? ("[" + t.team + "] ") : "";
+      const tagText = prefix + (t.name || PLAYER_META[t.id].short);
       ctx.font = "700 11px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
       const tw = ctx.measureText(tagText).width;
-      const ly = t.y < 32 ? t.y + 24 : t.y - 22;
-      ctx.fillStyle = "rgba(15, 18, 25, 0.72)";
+      const ly = t.y < 32 ? t.y + 25 : t.y - 23;
+      ctx.fillStyle = (t.team && TEAMS[t.team]) ? hexToRgba(TEAMS[t.team].color, 0.85) : "rgba(15, 18, 25, 0.74)";
       ctx.fillRect(t.x - tw * 0.5 - 5, ly - 10, tw + 10, 15);
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
@@ -1193,31 +1428,91 @@ function update(state) {
     document.getElementById("aliveCounter").textContent = "存活 " + aliveNum + " / " + drawTanks.length;
   }
 
+  function cyclePlayerTeam(idx) {
+    const cur = slots[idx].team;
+    const pos = TEAM_ORDER.indexOf(cur);
+    slots[idx].team = TEAM_ORDER[(pos + 1) % TEAM_ORDER.length];
+    if (idx === activeEditorIdx) document.getElementById("edTeam").value = slots[idx].team;
+    renderPlayerTabs();
+    startRound(true);
+  }
+
   function updateScoreUI() {
+    // 队伍总分条（仅队伍模式显示）
+    const tsb = document.getElementById("teamScoreboard");
+    tsb.classList.toggle("show", battleMode === "team");
+    if (battleMode === "team") {
+      tsb.innerHTML = "";
+      const counts = getActiveTeamCounts();
+      for (let i = 0; i < TEAM_ORDER.length; i++) {
+        const tid = TEAM_ORDER[i];
+        if (!counts[tid]) continue;
+        const tm = TEAMS[tid];
+        let aliveInTeam = 0, killsInTeam = 0;
+        for (let p = 0; p < playerCount; p++) {
+          if (slots[p].team === tid) {
+            if (tanks[p] && tanks[p].alive) aliveInTeam++;
+            killsInTeam += slots[p].kills;
+          }
+        }
+        const card = document.createElement("div");
+        card.className = "team-card";
+        card.style.borderColor = tm.border;
+        card.style.background = "linear-gradient(135deg, var(--panel), " + tm.bg + ")";
+        card.innerHTML =
+          '<div class="team-card-left">' +
+            '<div class="team-card-title" style="color:' + tm.color + '">' + tm.icon + ' ' + tm.name + ' (' + counts[tid] + '人)</div>' +
+            '<div class="team-card-sub">存活 ' + aliveInTeam + '/' + counts[tid] + ' · ⚔ 队击杀 ' + killsInTeam + '</div>' +
+          '</div>' +
+          '<div class="team-card-score" style="color:' + tm.color + '">' + teamScores[tid] + '</div>';
+        tsb.appendChild(card);
+      }
+    }
+
+    // 个人选手卡片
     const sb = document.getElementById("scoreboard");
+    sb.classList.toggle("dense", playerCount >= 6);
     sb.innerHTML = "";
     for (let i = 0; i < playerCount; i++) {
       const m = PLAYER_META[i];
       const s = slots[i];
       const t = tanks[i];
       const alive = t ? t.alive : true;
+      const tm = TEAMS[s.team];
       const card = document.createElement("div");
       card.className = "score-card" + (alive ? "" : " dead") + (i === activeEditorIdx ? " selected" : "");
-      card.style.borderColor = m.border;
+      card.style.borderColor = battleMode === "team" ? tm.border : m.border;
       card.style.background = "linear-gradient(135deg, var(--panel), " + m.bg + ")";
       card.innerHTML =
         '<div class="score-info">' +
-          '<div class="score-tag" style="color:' + m.color + '"><span class="dot" style="background:' + m.color + '"></span>' + m.label + (alive ? "" : " · 💀") + '</div>' +
+          '<div class="score-tag" style="color:' + m.color + '">' +
+            '<span class="dot" style="background:' + m.color + '"></span>' +
+            '<span>' + m.label + (alive ? "" : " 💀") + '</span>' +
+          '</div>' +
           '<div class="score-name"></div>' +
-          '<div class="score-sub">⚔ 击杀 ' + s.kills + '</div>' +
+          '<div class="score-sub"><span>⚔ ' + s.kills + '</span></div>' +
         '</div>' +
         '<div class="score-num">' + s.score + '</div>';
       card.querySelector(".score-name").textContent = s.name;
+
+      if (battleMode === "team") {
+        const pill = document.createElement("span");
+        pill.className = "team-pill";
+        pill.style.background = tm.color;
+        pill.title = "点击切换队伍 (A→B→C→D)";
+        pill.textContent = tm.name + " ↻";
+        pill.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          cyclePlayerTeam(i);
+        });
+        card.querySelector(".score-sub").appendChild(pill);
+      }
+
       card.addEventListener("click", function () { selectEditorTab(i); });
       sb.appendChild(card);
     }
-    document.getElementById("modeTitle").textContent =
-      (playerCount === 2 ? "1v1 经典对决" : (playerCount + "人吃鸡混战")) + " · 先" + CONFIG.winTarget + "胜夺冠";
+
+    document.getElementById("modeTitle").textContent = getMatchupFormula() + " · 先" + CONFIG.winTarget + "胜夺冠";
   }
 
   function renderPlayerTabs() {
@@ -1228,9 +1523,10 @@ function update(state) {
       const s = slots[i];
       const btn = document.createElement("button");
       btn.className = "tab-btn" + (i === activeEditorIdx ? " active-tab" : "");
+      const tmPrefix = battleMode === "team" ? ("[" + s.team + "] ") : "";
       btn.innerHTML =
         '<span class="dot" style="background:' + m.color + '"></span>' +
-        '<span>' + m.short + '</span>' +
+        '<span>' + tmPrefix + m.short + '</span>' +
         '<span style="opacity:0.85;font-weight:600;"></span>' +
         (s.hasError ? '<span class="tab-err">⚠</span>' : '');
       btn.querySelectorAll("span")[2].textContent = s.name;
@@ -1265,6 +1561,8 @@ function update(state) {
     document.getElementById("edDot").style.background = m.color;
     document.getElementById("edTag").textContent = m.label;
     document.getElementById("edName").value = s.name;
+    document.getElementById("edTeam").value = s.team;
+    document.getElementById("edTeam").style.display = battleMode === "team" ? "inline-block" : "none";
     document.getElementById("edPreset").value = s.preset;
     document.getElementById("edCode").value = s.code;
     const applyBtn = document.getElementById("edApply");
@@ -1275,9 +1573,25 @@ function update(state) {
     updateScoreUI();
   }
 
+  function setBattleMode(mode) {
+    saveDraftFromEditor();
+    battleMode = mode === "team" ? "team" : "ffa";
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    for (let i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].classList.toggle("mode-active", modeBtns[i].getAttribute("data-mode") === battleMode);
+    }
+    document.getElementById("teamToolbar").classList.toggle("show", battleMode === "team");
+    // 切入队伍模式时若刚好只有 1 个队伍，自动均分两队避免空局
+    if (battleMode === "team" && Object.keys(getActiveTeamCounts()).length < 2) {
+      for (let i = 0; i < playerCount; i++) slots[i].team = (i % 2 === 0) ? "A" : "B";
+    }
+    selectEditorTab(activeEditorIdx);
+    startRound(true);
+  }
+
   function setPlayerCount(cnt) {
     saveDraftFromEditor();
-    playerCount = clamp(cnt, 2, 5);
+    playerCount = clamp(cnt, 2, 8);
     const cntBtns = document.querySelectorAll(".cnt-btn");
     for (let i = 0; i < cntBtns.length; i++) {
       cntBtns[i].classList.toggle("active", Number(cntBtns[i].getAttribute("data-cnt")) === playerCount);
@@ -1285,6 +1599,11 @@ function update(state) {
     if (activeEditorIdx >= playerCount) activeEditorIdx = 0;
     for (let i = 0; i < playerCount; i++) {
       if (!slots[i].fn) compileAI(i, slots[i].code);
+    }
+    // 队伍模式下切人数后，若全部落入单队则自动保证至少 2 队
+    if (battleMode === "team" && Object.keys(getActiveTeamCounts()).length < 2) {
+      slots[0].team = "A";
+      for (let i = 1; i < playerCount; i++) slots[i].team = "B";
     }
     selectEditorTab(activeEditorIdx);
     startRound(true);
@@ -1310,12 +1629,53 @@ function update(state) {
   }
 
   // 事件绑定
+  const modeBtns = document.querySelectorAll(".mode-btn");
+  for (let i = 0; i < modeBtns.length; i++) {
+    modeBtns[i].addEventListener("click", function () {
+      setBattleMode(this.getAttribute("data-mode"));
+    });
+  }
+
   const cntBtns = document.querySelectorAll(".cnt-btn");
   for (let i = 0; i < cntBtns.length; i++) {
     cntBtns[i].addEventListener("click", function () {
       setPlayerCount(Number(this.getAttribute("data-cnt")) || 2);
     });
   }
+
+  // 快捷分队按钮
+  document.getElementById("btnSplitEven").addEventListener("click", function () {
+    const half = Math.floor(playerCount / 2);
+    for (let i = 0; i < playerCount; i++) slots[i].team = i < half ? "A" : "B";
+    selectEditorTab(activeEditorIdx);
+    startRound(true);
+  });
+
+  document.getElementById("btnSplitBoss").addEventListener("click", function () {
+    slots[0].team = "A";
+    for (let i = 1; i < playerCount; i++) slots[i].team = "B";
+    selectEditorTab(activeEditorIdx);
+    startRound(true);
+  });
+
+  document.getElementById("btnSplit4").addEventListener("click", function () {
+    const teamNum = Math.min(4, playerCount);
+    for (let i = 0; i < playerCount; i++) slots[i].team = TEAM_ORDER[i % teamNum];
+    selectEditorTab(activeEditorIdx);
+    startRound(true);
+  });
+
+  document.getElementById("btnToggleFF").addEventListener("click", function () {
+    friendlyFire = !friendlyFire;
+    this.textContent = friendlyFire ? "🔥 友伤: 开" : "🛡 友伤: 关";
+    this.classList.toggle("ff-on", friendlyFire);
+  });
+
+  document.getElementById("edTeam").addEventListener("change", function (e) {
+    slots[activeEditorIdx].team = e.target.value;
+    renderPlayerTabs();
+    startRound(true);
+  });
 
   document.getElementById("edPreset").addEventListener("change", function (e) {
     const key = e.target.value;
@@ -1347,7 +1707,6 @@ function update(state) {
     startRound(false);
   });
 
-  // 剪贴板导入 + 手机弹窗兜底
   function openPasteModal(idx) {
     document.getElementById("modalTitle").textContent = "📥 粘贴 " + PLAYER_META[idx].label + " 代码";
     const mt = document.getElementById("modalTextarea");
@@ -1417,7 +1776,7 @@ function update(state) {
     document.getElementById("replayLabel").textContent = "第 " + (replayIndex + 1) + " 帧";
   });
 
-  // 初始化全部 5 个槽位并默认开启 5 人混战（支持一键切 2/3/4/5 人）
+  // 初始化全部 8 个槽位
   for (let i = 0; i < slots.length; i++) {
     compileAI(i, slots[i].code);
   }
