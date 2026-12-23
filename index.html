@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>坦克动荡 · AI 竞技擂台 (纯净版)</title>
+<title>坦克动荡 · AI 竞技擂台 (2~5人自由对战版)</title>
 <style>
   :root {
     --bg: #0f1219;
@@ -12,9 +12,10 @@
     --text: #e6eaf5;
     --muted: #8b95b0;
     --p1: #3b82f6;
-    --p1-bg: rgba(59, 130, 246, 0.14);
     --p2: #ec4899;
-    --p2-bg: rgba(236, 72, 153, 0.14);
+    --p3: #10b981;
+    --p4: #f59e0b;
+    --p5: #a855f7;
     --accent: #f59e0b;
     --danger: #ef4444;
     --ok: #10b981;
@@ -26,7 +27,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
     line-height: 1.5;
     padding: 12px;
-    max-width: 1120px;
+    max-width: 1140px;
     margin: 0 auto;
   }
   header {
@@ -34,7 +35,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
   }
   .brand {
@@ -44,6 +45,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .badge {
     font-size: 11px;
@@ -54,56 +56,95 @@
     border: 1px solid rgba(16, 185, 129, 0.35);
     font-weight: 600;
   }
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mode-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+
+  .match-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 7px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  .meta-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta-time {
+    color: var(--accent);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-alive {
+    color: var(--ok);
+    font-weight: 700;
+  }
+
   .scoreboard {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 10px;
-    margin-bottom: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
   }
   .score-card {
     background: var(--panel);
     border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    padding: 10px 14px;
+    border-radius: 11px;
+    padding: 9px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     min-width: 0;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.2s, box-shadow 0.15s;
   }
-  .score-card.p1 { border-color: rgba(59, 130, 246, 0.45); background: linear-gradient(135deg, var(--panel), var(--p1-bg)); }
-  .score-card.p2 { border-color: rgba(236, 72, 153, 0.45); background: linear-gradient(135deg, var(--panel), var(--p2-bg)); }
-  .score-info { min-width: 0; }
-  .score-tag { font-size: 11px; font-weight: 700; opacity: 0.85; }
-  .score-card.p1 .score-tag { color: var(--p1); }
-  .score-card.p2 .score-tag { color: var(--p2); }
+  .score-card:hover { transform: translateY(-1px); }
+  .score-card.selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
+  .score-card.dead { opacity: 0.48; filter: grayscale(0.35); }
+  .score-info { min-width: 0; flex: 1; }
+  .score-tag {
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
   .score-name {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .score-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
   .score-num {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
-  .score-center {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    padding: 8px 16px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 112px;
-  }
-  .score-bo { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .score-vs { font-size: 20px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
-  .score-time { font-size: 12px; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 
   .arena-wrap {
     background: var(--panel);
@@ -125,6 +166,28 @@
     width: 100%;
     height: 100%;
     display: block;
+  }
+  .kill-feed {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    pointer-events: none;
+    max-width: 65%;
+  }
+  .kill-item {
+    background: rgba(15, 18, 25, 0.82);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
   }
   .banner {
     position: absolute;
@@ -156,22 +219,20 @@
     gap: 8px;
     margin-top: 10px;
   }
-  button, select {
+  button, select, input[type="text"] {
     background: #232a3b;
     color: var(--text);
     border: 1px solid #343e57;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
   }
+  button, select { cursor: pointer; }
   button:hover { background: #2d364d; }
   button.primary { background: var(--p1); border-color: var(--p1); color: #fff; }
   button.primary:hover { background: #2563eb; }
-  button.pink { background: var(--p2); border-color: var(--p2); color: #fff; }
-  button.pink:hover { background: #db2777; }
   button.active { background: var(--accent); border-color: var(--accent); color: #111; }
   .spacer { flex: 1; }
 
@@ -187,34 +248,64 @@
   }
   .replay-bar input[type="range"] { flex: 1; accent-color: var(--accent); }
 
-  .editors {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .editor-card {
+  .editor-section {
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 14px;
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
-  .editor-head {
+  .player-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    background: #1d2333;
+    border: 1px solid #2e3750;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .tab-btn.active-tab {
+    background: #2b354d;
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .tab-err {
+    font-size: 11px;
+    color: #fca5a5;
+  }
+
+  .editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
   }
-  .editor-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .dot.p1 { background: var(--p1); }
-  .dot.p2 { background: var(--p2); }
-  .editor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .name-input {
+    width: 165px;
+    background: #0b0e14;
+    font-weight: 700;
+  }
   textarea.code-area {
     width: 100%;
-    height: 220px;
+    height: 250px;
     background: #0b0e14;
     color: #dbe4ff;
     border: 1px solid #283044;
@@ -224,6 +315,16 @@
     font-size: 12px;
     line-height: 1.45;
     resize: vertical;
+  }
+  .api-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .api-hint code {
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
   }
   .status-bar {
     font-size: 12px;
@@ -283,10 +384,9 @@
     gap: 8px;
   }
   @media (max-width: 760px) {
-    .editors { grid-template-columns: 1fr; }
-    .score-card { padding: 8px 10px; }
-    .score-num { font-size: 22px; }
-    .score-center { min-width: 92px; padding: 6px 10px; }
+    .scoreboard { grid-template-columns: repeat(2, 1fr); }
+    .score-num { font-size: 20px; }
+    .name-input { width: 130px; }
   }
 </style>
 </head>
@@ -295,42 +395,38 @@
 <header>
   <div class="brand">
     <span>🎮 坦克动荡 · AI 竞技擂台</span>
-    <span class="badge">纯净对战版</span>
+    <span class="badge">2~5人自由对战</span>
   </div>
-  <div style="font-size:12px;color:var(--muted);">经典车体走A · 8次墙面反弹 · 0.25s防误伤</div>
+  <div class="mode-bar">
+    <span class="mode-label">对战人数:</span>
+    <button class="cnt-btn" data-cnt="2">2人 1v1</button>
+    <button class="cnt-btn" data-cnt="3">3人混战</button>
+    <button class="cnt-btn" data-cnt="4">4人混战</button>
+    <button class="cnt-btn active" data-cnt="5">5人混战</button>
+  </div>
 </header>
 
-<section class="scoreboard">
-  <div class="score-card p1">
-    <div class="score-info">
-      <div class="score-tag">BLUE · P1</div>
-      <div class="score-name" id="p1NameDisplay">基础追击靶子</div>
-    </div>
-    <div class="score-num" id="p1Score">0</div>
+<section class="match-meta">
+  <div class="meta-group">
+    <span id="modeTitle" style="font-weight:800;">5人吃鸡混战 · 先5胜夺冠</span>
+    <span class="meta-time" id="roundTimer">R1 · 0.0s</span>
+    <span class="meta-alive" id="aliveCounter">存活 5 / 5</span>
   </div>
-  <div class="score-center">
-    <div class="score-bo">BO9 · 先5胜</div>
-    <div class="score-vs"><span id="vsP1">0</span> : <span id="vsP2">0</span></div>
-    <div class="score-time" id="roundTimer">R1 · 0.0s</div>
-  </div>
-  <div class="score-card p2">
-    <div class="score-num" id="p2Score">0</div>
-    <div class="score-info" style="text-align:right;">
-      <div class="score-tag">PINK · P2</div>
-      <div class="score-name" id="p2NameDisplay">简单巡逻靶子</div>
-    </div>
-  </div>
+  <div style="font-size:12px;color:var(--muted);">经典车体走A · 8次墙面反弹 · 0.25s防误伤 · 兼容1v1与多人AI</div>
 </section>
+
+<section class="scoreboard" id="scoreboard"></section>
 
 <section class="arena-wrap">
   <div class="canvas-box">
     <canvas id="arenaCanvas" width="960" height="640"></canvas>
+    <div class="kill-feed" id="killFeed"></div>
     <div class="banner" id="banner"><div class="banner-inner" id="bannerText"></div></div>
   </div>
   <div class="controls">
     <button class="primary" id="btnPlayPause">⏸ 暂停</button>
     <button id="btnNextRound">🗺 换图重开</button>
-    <button id="btnResetMatch">🔄 重置 BO9</button>
+    <button id="btnResetMatch">🔄 重置比赛</button>
     <div class="spacer"></div>
     <button class="spd-btn" data-spd="0.5">0.5x</button>
     <button class="spd-btn active" data-spd="1">1x</button>
@@ -343,40 +439,27 @@
   </div>
 </section>
 
-<section class="editors">
-  <div class="editor-card">
-    <div class="editor-head">
-      <div class="editor-title"><span class="dot p1"></span> 蓝方 P1</div>
-      <select id="p1Preset">
-        <option value="chaser">🤖 基础追击靶子</option>
-        <option value="patrol">🛡 简单巡逻靶子</option>
-        <option value="custom">🛠 自定义 AI</option>
-      </select>
-    </div>
-    <div class="editor-actions">
-      <button id="p1Import">📥 从剪贴板导入</button>
-      <button class="primary" id="p1Apply">💾 保存并应用 P1</button>
-    </div>
-    <textarea class="code-area" id="p1Code" spellcheck="false"></textarea>
-    <div class="status-bar" id="p1Status">[蓝方 P1] 编译通过 · 运行正常</div>
+<section class="editor-section">
+  <div class="player-tabs" id="playerTabs"></div>
+  <div class="editor-toolbar">
+    <span class="dot" id="edDot"></span>
+    <strong id="edTag" style="font-size:14px;">P1 · 蓝方</strong>
+    <input type="text" class="name-input" id="edName" maxlength="16" placeholder="选手昵称">
+    <select id="edPreset">
+      <option value="chaser">🤖 基础追击靶子</option>
+      <option value="patrol">🛡 简单巡逻靶子</option>
+      <option value="ffa">⚡ 多人混战示范 AI</option>
+      <option value="custom">🛠 自定义 AI</option>
+    </select>
+    <div class="spacer"></div>
+    <button id="edImport">📥 从剪贴板导入</button>
+    <button class="primary" id="edApply">💾 保存并应用当前选手</button>
   </div>
-
-  <div class="editor-card">
-    <div class="editor-head">
-      <div class="editor-title"><span class="dot p2"></span> 粉方 P2</div>
-      <select id="p2Preset">
-        <option value="patrol">🛡 简单巡逻靶子</option>
-        <option value="chaser">🤖 基础追击靶子</option>
-        <option value="custom">🛠 自定义 AI</option>
-      </select>
-    </div>
-    <div class="editor-actions">
-      <button id="p2Import">📥 从剪贴板导入</button>
-      <button class="pink" id="p2Apply">💾 保存并应用 P2</button>
-    </div>
-    <textarea class="code-area" id="p2Code" spellcheck="false"></textarea>
-    <div class="status-bar" id="p2Status">[粉方 P2] 编译通过 · 运行正常</div>
+  <textarea class="code-area" id="edCode" spellcheck="false"></textarea>
+  <div class="api-hint">
+    接口说明：<code>state.me</code> 自身状态 · <code>state.enemy</code> 最近存活对手（无缝兼容旧 1v1 AI） · <code>state.enemies</code> 全部对手数组（多人 AI 专用） · <code>state.bullets</code> / <code>state.walls</code>
   </div>
+  <div class="status-bar" id="edStatus">[P1] 编译通过 · 运行正常</div>
 </section>
 
 <div class="modal-backdrop" id="pasteModal">
@@ -409,15 +492,25 @@
     maxBounces: 8,
     selfDamageAge: 0.25,
     maxBulletsPerTank: 5,
-    reloadTime: 0.38
+    reloadTime: 0.38,
+    winTarget: 5
   };
+
+  const PLAYER_META = [
+    { id: 0, label: "P1 · 蓝方", short: "P1", icon: "🔵", color: "#3b82f6", dark: "#1d4ed8", bg: "rgba(59, 130, 246, 0.14)", border: "rgba(59, 130, 246, 0.48)", defaultPreset: "chaser", defaultName: "蓝方追击" },
+    { id: 1, label: "P2 · 粉方", short: "P2", icon: "💖", color: "#ec4899", dark: "#be185d", bg: "rgba(236, 72, 153, 0.14)", border: "rgba(236, 72, 153, 0.48)", defaultPreset: "ffa",    defaultName: "粉方猎手" },
+    { id: 2, label: "P3 · 绿方", short: "P3", icon: "🟢", color: "#10b981", dark: "#047857", bg: "rgba(16, 185, 129, 0.14)", border: "rgba(16, 185, 129, 0.48)", defaultPreset: "patrol", defaultName: "绿方巡逻" },
+    { id: 3, label: "P4 · 橙方", short: "P4", icon: "🟠", color: "#f59e0b", dark: "#b45309", bg: "rgba(245, 158, 11, 0.14)", border: "rgba(245, 158, 11, 0.48)", defaultPreset: "ffa",    defaultName: "橙方突击" },
+    { id: 4, label: "P5 · 紫方", short: "P5", icon: "🟣", color: "#a855f7", dark: "#7e22ce", bg: "rgba(168, 85, 247, 0.14)", border: "rgba(168, 85, 247, 0.48)", defaultPreset: "patrol", defaultName: "紫方游走" }
+  ];
 
   const PRESETS = {
     chaser: {
       name: "基础追击靶子",
-      code: `// 🤖 基础追击靶子（示范模板）
+      code: `// 🤖 基础追击靶子（自动追击最近存活对手）
 function update(state) {
   const { me, enemy } = state;
+  if (!enemy || !enemy.alive) return { move: 0, turn: 0, shoot: false };
   const dx = enemy.x - me.x;
   const dy = enemy.y - me.y;
   const target = Math.atan2(dy, dx);
@@ -432,9 +525,10 @@ function update(state) {
     },
     patrol: {
       name: "简单巡逻靶子",
-      code: `// 🛡 简单巡逻靶子（示范模板）
+      code: `// 🛡 简单巡逻靶子（游走射击）
 function update(state) {
   const { me, enemy, time } = state;
+  if (!enemy || !enemy.alive) return { move: 0, turn: 0, shoot: false };
   const target = Math.atan2(enemy.y - me.y, enemy.x - me.x);
   let err = target - me.angle;
   while (err > Math.PI) err -= Math.PI * 2;
@@ -444,36 +538,113 @@ function update(state) {
   const shoot = me.reload <= 0 && Math.abs(err) < 0.22;
   return { move, turn, shoot };
 }`
+    },
+    ffa: {
+      name: "多人混战示范 AI",
+      code: `// ⚡ 多人混战示范 AI（使用 state.enemies[] 躲弹 + 选最近目标点射）
+function update(state) {
+  const { me, enemies, bullets } = state;
+  const alive = (enemies || []).filter(e => e.alive);
+  if (alive.length === 0) return { move: 0, turn: 0, shoot: false };
+
+  // 1. 选最近存活目标
+  let target = alive[0], bestD = Infinity;
+  for (const e of alive) {
+    const d = Math.hypot(e.x - me.x, e.y - me.y);
+    if (d < bestD) { bestD = d; target = e; }
+  }
+
+  // 2. 简易近身躲弹
+  let dodgeX = 0, dodgeY = 0, danger = false;
+  for (const b of (bullets || [])) {
+    if (!b.isEnemy && b.age < 0.2) continue;
+    const dx = me.x - b.x, dy = me.y - b.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 95 && d > 1) {
+      const sp = Math.hypot(b.vx, b.vy) || 1;
+      const dot = (dx * b.vx + dy * b.vy) / (d * sp);
+      if (dot > 0.45) {
+        const px = -b.vy / sp, py = b.vx / sp;
+        const side = (dx * px + dy * py) >= 0 ? 1 : -1;
+        dodgeX += px * side;
+        dodgeY += py * side;
+        danger = true;
+      }
+    }
+  }
+
+  const aim = Math.atan2(target.y - me.y, target.x - me.x);
+  const moveAngle = danger ? Math.atan2(dodgeY, dodgeX) : aim;
+  const norm = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+  const err = norm(moveAngle - me.angle);
+  const aimErr = Math.abs(norm(aim - me.angle));
+
+  const turn = Math.max(-1, Math.min(1, err * 3.5));
+  const move = danger ? 1 : (bestD > 160 ? (Math.abs(err) < 0.9 ? 0.9 : 0.2) : -0.5);
+  const shoot = !danger && me.reload <= 0 && aimErr < 0.14 && bestD < 460;
+  return { move, turn, shoot };
+}`
     }
   };
 
   const canvas = document.getElementById("arenaCanvas");
   const ctx = canvas.getContext("2d");
 
+  let playerCount = 5;
+  let activeEditorIdx = 0;
+
+  // 5 路持久化选手槽位（切换 2~5 人时保留所有已粘贴代码）
+  const slots = PLAYER_META.map(m => ({
+    id: m.id,
+    name: m.defaultName,
+    preset: m.defaultPreset,
+    code: PRESETS[m.defaultPreset].code,
+    fn: null,
+    statusText: "[" + m.short + "] 等待编译",
+    hasError: false,
+    score: 0,
+    kills: 0
+  }));
+
   let walls = [];
   let tanks = [];
   let bullets = [];
   let sparks = [];
+  let killEvents = [];
   let roundTime = 0;
   let roundNum = 1;
-  let scores = [0, 0];
   let paused = false;
   let speedMul = 1;
   let roundOver = false;
   let roundOverTimer = 0;
-  let aiFns = [null, null];
   let historyFrames = [];
   let replayIndex = -1;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-  // 生成带环路的 12x8 迷宫
+  function addKillFeed(text) {
+    killEvents.push({ text, ttl: 3.4 });
+    if (killEvents.length > 4) killEvents.shift();
+    renderKillFeed();
+  }
+
+  function renderKillFeed() {
+    const el = document.getElementById("killFeed");
+    el.innerHTML = "";
+    for (let i = 0; i < killEvents.length; i++) {
+      const div = document.createElement("div");
+      div.className = "kill-item";
+      div.textContent = killEvents[i].text;
+      el.appendChild(div);
+    }
+  }
+
+  // 生成带环路的 12x8 迷宫（人数越多，适度多拆内墙保证多路线博弈）
   function generateMaze() {
     const cols = Math.round(CONFIG.width / CONFIG.cellSize);
     const rows = Math.round(CONFIG.height / CONFIG.cellSize);
     const CS = CONFIG.cellSize;
 
-    // 每个格子记录右墙与下墙
     const rightWall = [];
     const bottomWall = [];
     const visited = [];
@@ -512,11 +683,11 @@ function update(state) {
       }
     }
 
-    // 随机拆除 20% 内墙形成环路，避免死胡同憋死
+    const openProb = playerCount <= 2 ? 0.22 : (playerCount <= 4 ? 0.26 : 0.30);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        if (c < cols - 1 && rightWall[r][c] && Math.random() < 0.22) rightWall[r][c] = false;
-        if (r < rows - 1 && bottomWall[r][c] && Math.random() < 0.22) bottomWall[r][c] = false;
+        if (c < cols - 1 && rightWall[r][c] && Math.random() < openProb) rightWall[r][c] = false;
+        if (r < rows - 1 && bottomWall[r][c] && Math.random() < openProb) bottomWall[r][c] = false;
       }
     }
 
@@ -540,44 +711,81 @@ function update(state) {
     return segs;
   }
 
+  // 最大化最小两两间距的多人安全出生点采样
   function spawnTanks() {
     const cols = Math.round(CONFIG.width / CONFIG.cellSize);
     const rows = Math.round(CONFIG.height / CONFIG.cellSize);
     const CS = CONFIG.cellSize;
-    let c1 = 0, r1 = 0, c2 = cols - 1, r2 = rows - 1;
-    for (let tries = 0; tries < 50; tries++) {
-      c1 = Math.floor(Math.random() * cols);
-      r1 = Math.floor(Math.random() * rows);
-      c2 = Math.floor(Math.random() * cols);
-      r2 = Math.floor(Math.random() * rows);
-      if (Math.hypot(c1 - c2, r1 - r2) >= 5) break;
-    }
-    tanks = [
-      {
-        id: 0, x: (c1 + 0.5) * CS, y: (r1 + 0.5) * CS,
-        angle: Math.random() * Math.PI * 2, vx: 0, vy: 0,
-        radius: CONFIG.tankRadius, alive: true, reload: 0.3, activeBullets: 0,
-        color: "#3b82f6", dark: "#1d4ed8"
-      },
-      {
-        id: 1, x: (c2 + 0.5) * CS, y: (r2 + 0.5) * CS,
-        angle: Math.random() * Math.PI * 2, vx: 0, vy: 0,
-        radius: CONFIG.tankRadius, alive: true, reload: 0.3, activeBullets: 0,
-        color: "#ec4899", dark: "#be185d"
+
+    let bestCells = null;
+    let bestMinDist = -1;
+    const targetMin = playerCount <= 2 ? 5.2 : (playerCount <= 3 ? 4.2 : 3.5);
+
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const picked = [];
+      let minPair = Infinity;
+      let valid = true;
+      for (let p = 0; p < playerCount; p++) {
+        let chosen = null;
+        for (let k = 0; k < 25; k++) {
+          const c = Math.floor(Math.random() * cols);
+          const r = Math.floor(Math.random() * rows);
+          let dup = false;
+          for (let j = 0; j < picked.length; j++) {
+            if (picked[j][0] === c && picked[j][1] === r) { dup = true; break; }
+          }
+          if (!dup) { chosen = [c, r]; break; }
+        }
+        if (!chosen) { valid = false; break; }
+        for (let j = 0; j < picked.length; j++) {
+          const d = Math.hypot(chosen[0] - picked[j][0], chosen[1] - picked[j][1]);
+          if (d < minPair) minPair = d;
+        }
+        picked.push(chosen);
       }
-    ];
+      if (!valid) continue;
+      if (minPair > bestMinDist) {
+        bestMinDist = minPair;
+        bestCells = picked;
+        if (bestMinDist >= targetMin) break;
+      }
+    }
+
+    tanks = [];
+    for (let i = 0; i < playerCount; i++) {
+      const meta = PLAYER_META[i];
+      const cell = bestCells ? bestCells[i] : [i * 2 % cols, Math.floor(i * 2 / cols) % rows];
+      tanks.push({
+        id: i,
+        name: slots[i].name || meta.defaultName,
+        x: (cell[0] + 0.5) * CS,
+        y: (cell[1] + 0.5) * CS,
+        angle: Math.random() * Math.PI * 2,
+        vx: 0, vy: 0,
+        radius: CONFIG.tankRadius,
+        alive: true,
+        reload: 0.3,
+        activeBullets: 0,
+        color: meta.color,
+        dark: meta.dark
+      });
+    }
   }
 
   function startRound(resetMatch) {
     if (resetMatch) {
-      scores = [0, 0];
+      for (let i = 0; i < slots.length; i++) {
+        slots[i].score = 0;
+        slots[i].kills = 0;
+      }
       roundNum = 1;
-      updateScoreUI();
     }
     walls = generateMaze();
     spawnTanks();
     bullets = [];
     sparks = [];
+    killEvents = [];
+    renderKillFeed();
     roundTime = 0;
     roundOver = false;
     roundOverTimer = 0;
@@ -585,51 +793,80 @@ function update(state) {
     replayIndex = -1;
     updateReplaySlider();
     hideBanner();
+    updateScoreUI();
   }
 
   function compileAI(idx, code) {
-    const statusEl = document.getElementById(idx === 0 ? "p1Status" : "p2Status");
-    const tag = idx === 0 ? "[蓝方 P1]" : "[粉方 P2]";
+    const slot = slots[idx];
+    const tag = "[" + PLAYER_META[idx].label + "]";
+    slot.code = code;
     try {
       const factory = new Function(code + "\n; return (typeof update === 'function') ? update : null;");
       const fn = factory();
       if (typeof fn !== "function") {
         throw new Error("未找到 function update(state) 函数定义");
       }
-      aiFns[idx] = fn;
-      statusEl.className = "status-bar";
-      statusEl.textContent = tag + " 编译通过 · 运行正常";
-      return true;
+      slot.fn = fn;
+      slot.hasError = false;
+      slot.statusText = tag + " 编译通过 · 运行正常";
     } catch (e) {
-      aiFns[idx] = null;
-      statusEl.className = "status-bar err";
-      statusEl.textContent = tag + " 编译错误: " + e.message;
-      return false;
+      slot.fn = null;
+      slot.hasError = true;
+      slot.statusText = tag + " 编译错误: " + e.message;
     }
+    if (idx === activeEditorIdx) syncEditorStatus();
+    renderPlayerTabs();
+    return !slot.hasError;
   }
 
   function buildStateFor(idx) {
     const me = tanks[idx];
-    const enemy = tanks[1 - idx];
+    const enemies = [];
+    let nearestEnemy = null;
+    let nearestDist = Infinity;
+
+    for (let j = 0; j < tanks.length; j++) {
+      if (j === idx) continue;
+      const t = tanks[j];
+      const obj = {
+        id: t.id, name: t.name,
+        x: t.x, y: t.y, angle: t.angle, vx: t.vx, vy: t.vy,
+        radius: t.radius, alive: t.alive, reload: t.reload, activeBullets: t.activeBullets
+      };
+      enemies.push(obj);
+      if (t.alive) {
+        const d = Math.hypot(t.x - me.x, t.y - me.y);
+        if (d < nearestDist) { nearestDist = d; nearestEnemy = obj; }
+      }
+    }
+    // 兼容旧 1v1 AI：若无人存活也保证 state.enemy 非空
+    if (!nearestEnemy && enemies.length > 0) nearestEnemy = enemies[0];
+
+    let aliveCount = 0;
+    for (let j = 0; j < tanks.length; j++) if (tanks[j].alive) aliveCount++;
+
     return {
       me: {
+        id: me.id, name: me.name,
         x: me.x, y: me.y, angle: me.angle, vx: me.vx, vy: me.vy,
         radius: me.radius, alive: me.alive, reload: me.reload, activeBullets: me.activeBullets
       },
-      enemy: {
-        x: enemy.x, y: enemy.y, angle: enemy.angle, vx: enemy.vx, vy: enemy.vy,
-        radius: enemy.radius, alive: enemy.alive, reload: enemy.reload, activeBullets: enemy.activeBullets
-      },
+      enemy: nearestEnemy,
+      enemies: enemies,
       bullets: bullets.map(function (b) {
         return {
           x: b.x, y: b.y, vx: b.vx, vy: b.vy, radius: b.radius,
           age: b.age, bounces: b.bounces, maxBounces: CONFIG.maxBounces,
-          isEnemy: b.owner !== idx, life: Math.max(0, 8 - b.age)
+          owner: b.owner,
+          isEnemy: b.owner !== idx,
+          life: Math.max(0, 9 - b.age)
         };
       }),
       walls: walls.map(function (w) { return { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }; }),
       arena: { width: CONFIG.width, height: CONFIG.height },
       config: Object.assign({}, CONFIG),
+      players: playerCount,
+      aliveCount: aliveCount,
       time: roundTime
     };
   }
@@ -663,10 +900,23 @@ function update(state) {
   }
 
   function stepPhysics(dt) {
+    if (killEvents.length > 0) {
+      let changed = false;
+      for (let i = killEvents.length - 1; i >= 0; i--) {
+        killEvents[i].ttl -= dt;
+        if (killEvents[i].ttl <= 0) { killEvents.splice(i, 1); changed = true; }
+      }
+      if (changed) renderKillFeed();
+    }
+
     if (roundOver) {
       roundOverTimer -= dt;
       if (roundOverTimer <= 0) {
-        if (scores[0] >= 5 || scores[1] >= 5) {
+        let hasChamp = false;
+        for (let i = 0; i < playerCount; i++) {
+          if (slots[i].score >= CONFIG.winTarget) { hasChamp = true; break; }
+        }
+        if (hasChamp) {
           startRound(true);
         } else {
           roundNum++;
@@ -678,8 +928,8 @@ function update(state) {
 
     roundTime += dt;
 
-    // 1. 执行 AI 决策
-    for (let i = 0; i < 2; i++) {
+    // 1. 执行全部存活选手 AI 决策
+    for (let i = 0; i < tanks.length; i++) {
       const t = tanks[i];
       if (!t.alive) continue;
       if (t.reload > 0) t.reload = Math.max(0, t.reload - dt);
@@ -689,18 +939,19 @@ function update(state) {
       }
 
       let cmd = { move: 0, turn: 0, shoot: false };
-      if (aiFns[i]) {
+      const fn = slots[i].fn;
+      if (fn) {
         try {
-          const out = aiFns[i](buildStateFor(i));
+          const out = fn(buildStateFor(i));
           if (out && typeof out === "object") {
             cmd.move = clamp(Number(out.move) || 0, -1, 1);
             cmd.turn = clamp(Number(out.turn) || 0, -1, 1);
             cmd.shoot = !!out.shoot;
           }
         } catch (err) {
-          const statusEl = document.getElementById(i === 0 ? "p1Status" : "p2Status");
-          statusEl.className = "status-bar err";
-          statusEl.textContent = (i === 0 ? "[蓝方 P1]" : "[粉方 P2]") + " 运行异常: " + err.message;
+          slots[i].hasError = true;
+          slots[i].statusText = "[" + PLAYER_META[i].label + "] 运行异常: " + err.message;
+          if (i === activeEditorIdx) syncEditorStatus();
         }
       }
 
@@ -713,7 +964,7 @@ function update(state) {
       resolveTankWalls(t);
 
       if (cmd.shoot && t.reload <= 0 && t.activeBullets < CONFIG.maxBulletsPerTank) {
-        const muzzle = Math.max(4, t.radius - 5); // 防贴墙穿墙：在车体安全半径内生成子弹
+        const muzzle = Math.max(4, t.radius - 5);
         bullets.push({
           owner: i,
           x: t.x + Math.cos(t.angle) * muzzle,
@@ -733,6 +984,7 @@ function update(state) {
     const subSteps = 4;
     const subDt = dt / subSteps;
     const hitPad = CONFIG.bulletRadius + CONFIG.wallThickness * 0.5;
+    let someoneDied = false;
 
     for (let bi = bullets.length - 1; bi >= 0; bi--) {
       const b = bullets[bi];
@@ -742,7 +994,6 @@ function update(state) {
         b.x += b.vx * subDt;
         b.y += b.vy * subDt;
 
-        // 墙面反弹
         for (let wi = 0; wi < walls.length; wi++) {
           const w = walls[wi];
           const wx = w.x2 - w.x1, wy = w.y2 - w.y1;
@@ -767,15 +1018,25 @@ function update(state) {
         }
         if (remove) break;
 
-        // 坦克命中检测
-        for (let ti = 0; ti < 2; ti++) {
+        for (let ti = 0; ti < tanks.length; ti++) {
           const t = tanks[ti];
           if (!t.alive) continue;
           if (b.owner === ti && b.age < CONFIG.selfDamageAge) continue;
           if (Math.hypot(b.x - t.x, b.y - t.y) < t.radius + b.radius) {
             t.alive = false;
             remove = true;
-            addSparks(t.x, t.y, t.color, 22);
+            someoneDied = true;
+            addSparks(t.x, t.y, t.color, 24);
+            const victimMeta = PLAYER_META[ti];
+            if (b.owner === ti) {
+              addKillFeed("💥 " + victimMeta.icon + " " + t.name + " 自爆出局");
+            } else {
+              slots[b.owner].kills++;
+              const kMeta = PLAYER_META[b.owner];
+              const kName = tanks[b.owner] ? tanks[b.owner].name : slots[b.owner].name;
+              const bTag = b.bounces > 0 ? " (" + b.bounces + "跳反弹)" : "";
+              addKillFeed(kMeta.icon + " " + kName + " 淘汰 " + victimMeta.icon + " " + t.name + bTag);
+            }
             break;
           }
         }
@@ -800,18 +1061,25 @@ function update(state) {
       if (p.life <= 0) sparks.splice(i, 1);
     }
 
-    // 4. 胜负判定
-    if (!tanks[0].alive || !tanks[1].alive) {
+    // 4. 多人存活与吃鸡胜负判定
+    const aliveList = [];
+    for (let i = 0; i < tanks.length; i++) if (tanks[i].alive) aliveList.push(tanks[i]);
+
+    if (someoneDied) updateScoreUI();
+
+    if (aliveList.length <= 1) {
       roundOver = true;
-      roundOverTimer = 1.6;
-      if (tanks[0].alive && !tanks[1].alive) {
-        scores[0]++;
-        showBanner(scores[0] >= 5 ? "🏆 蓝方 P1 赢得 BO9 冠军！" : "🔵 蓝方 P1 拿下本局！");
-      } else if (!tanks[0].alive && tanks[1].alive) {
-        scores[1]++;
-        showBanner(scores[1] >= 5 ? "🏆 粉方 P2 赢得 BO9 冠军！" : "💖 粉方 P2 拿下本局！");
+      roundOverTimer = 1.8;
+      if (aliveList.length === 1) {
+        const w = aliveList[0];
+        slots[w.id].score++;
+        const meta = PLAYER_META[w.id];
+        const isChamp = slots[w.id].score >= CONFIG.winTarget;
+        showBanner(isChamp
+          ? ("🏆 " + meta.icon + " " + w.name + " 率先 " + CONFIG.winTarget + " 胜夺冠！")
+          : (meta.icon + " " + w.name + " 吃鸡拿下本局！"));
       } else {
-        showBanner("💥 同归于尽 · 平局！");
+        showBanner("💥 全员同归于尽 · 本局平局！");
       }
       updateScoreUI();
     }
@@ -820,18 +1088,27 @@ function update(state) {
     if (historyFrames.length < 900) {
       historyFrames.push({
         time: roundTime,
-        tanks: tanks.map(function (t) { return { x: t.x, y: t.y, angle: t.angle, alive: t.alive, color: t.color, dark: t.dark }; }),
+        tanks: tanks.map(function (t) {
+          return { id: t.id, name: t.name, x: t.x, y: t.y, angle: t.angle, alive: t.alive, color: t.color, dark: t.dark };
+        }),
         bullets: bullets.map(function (b) { return { x: b.x, y: b.y, owner: b.owner }; })
       });
       updateReplaySlider();
     }
   }
 
+  function hexToRgba(hex, alpha) {
+    const c = hex.replace("#", "");
+    const r = parseInt(c.slice(0, 2), 16);
+    const g = parseInt(c.slice(2, 4), 16);
+    const b = parseInt(c.slice(4, 6), 16);
+    return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
+  }
+
   function renderFrame(frame) {
     ctx.fillStyle = "#eae7df";
     ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
 
-    // 浅网格背景
     ctx.strokeStyle = "rgba(0,0,0,0.04)";
     ctx.lineWidth = 1;
     for (let x = CONFIG.cellSize; x < CONFIG.width; x += CONFIG.cellSize) {
@@ -841,7 +1118,6 @@ function update(state) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CONFIG.width, y); ctx.stroke();
     }
 
-    // 迷宫墙
     ctx.strokeStyle = "#2d313d";
     ctx.lineWidth = CONFIG.wallThickness;
     ctx.lineCap = "round";
@@ -853,24 +1129,27 @@ function update(state) {
     const drawBullets = frame ? frame.bullets : bullets;
     for (let i = 0; i < drawBullets.length; i++) {
       const b = drawBullets[i];
+      const meta = PLAYER_META[b.owner] || PLAYER_META[0];
       if (!frame && b.trail && b.trail.length > 1) {
-        ctx.strokeStyle = b.owner === 0 ? "rgba(59,130,246,0.35)" : "rgba(236,72,153,0.35)";
+        ctx.strokeStyle = hexToRgba(meta.color, 0.36);
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(b.trail[0].x, b.trail[0].y);
         for (let k = 1; k < b.trail.length; k++) ctx.lineTo(b.trail[k].x, b.trail[k].y);
         ctx.stroke();
       }
-      ctx.fillStyle = b.owner === 0 ? "#1d4ed8" : "#be185d";
+      ctx.fillStyle = meta.dark;
       ctx.beginPath();
       ctx.arc(b.x, b.y, CONFIG.bulletRadius, 0, Math.PI * 2);
       ctx.fill();
     }
 
     const drawTanks = frame ? frame.tanks : tanks;
+    let aliveNum = 0;
     for (let i = 0; i < drawTanks.length; i++) {
       const t = drawTanks[i];
       if (!t.alive) continue;
+      aliveNum++;
       ctx.save();
       ctx.translate(t.x, t.y);
       ctx.rotate(t.angle);
@@ -886,6 +1165,18 @@ function update(state) {
       ctx.fillStyle = "#fff";
       ctx.fill();
       ctx.restore();
+
+      // 坦克上方清晰昵称标签（多人混战一目了然）
+      const tagText = t.name || PLAYER_META[t.id].short;
+      ctx.font = "700 11px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      const tw = ctx.measureText(tagText).width;
+      const ly = t.y < 32 ? t.y + 24 : t.y - 22;
+      ctx.fillStyle = "rgba(15, 18, 25, 0.72)";
+      ctx.fillRect(t.x - tw * 0.5 - 5, ly - 10, tw + 10, 15);
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tagText, t.x, ly - 2.5);
     }
 
     if (!frame) {
@@ -899,13 +1190,104 @@ function update(state) {
     }
 
     document.getElementById("roundTimer").textContent = "R" + roundNum + " · " + (frame ? frame.time : roundTime).toFixed(1) + "s";
+    document.getElementById("aliveCounter").textContent = "存活 " + aliveNum + " / " + drawTanks.length;
   }
 
   function updateScoreUI() {
-    document.getElementById("p1Score").textContent = scores[0];
-    document.getElementById("p2Score").textContent = scores[1];
-    document.getElementById("vsP1").textContent = scores[0];
-    document.getElementById("vsP2").textContent = scores[1];
+    const sb = document.getElementById("scoreboard");
+    sb.innerHTML = "";
+    for (let i = 0; i < playerCount; i++) {
+      const m = PLAYER_META[i];
+      const s = slots[i];
+      const t = tanks[i];
+      const alive = t ? t.alive : true;
+      const card = document.createElement("div");
+      card.className = "score-card" + (alive ? "" : " dead") + (i === activeEditorIdx ? " selected" : "");
+      card.style.borderColor = m.border;
+      card.style.background = "linear-gradient(135deg, var(--panel), " + m.bg + ")";
+      card.innerHTML =
+        '<div class="score-info">' +
+          '<div class="score-tag" style="color:' + m.color + '"><span class="dot" style="background:' + m.color + '"></span>' + m.label + (alive ? "" : " · 💀") + '</div>' +
+          '<div class="score-name"></div>' +
+          '<div class="score-sub">⚔ 击杀 ' + s.kills + '</div>' +
+        '</div>' +
+        '<div class="score-num">' + s.score + '</div>';
+      card.querySelector(".score-name").textContent = s.name;
+      card.addEventListener("click", function () { selectEditorTab(i); });
+      sb.appendChild(card);
+    }
+    document.getElementById("modeTitle").textContent =
+      (playerCount === 2 ? "1v1 经典对决" : (playerCount + "人吃鸡混战")) + " · 先" + CONFIG.winTarget + "胜夺冠";
+  }
+
+  function renderPlayerTabs() {
+    const wrap = document.getElementById("playerTabs");
+    wrap.innerHTML = "";
+    for (let i = 0; i < playerCount; i++) {
+      const m = PLAYER_META[i];
+      const s = slots[i];
+      const btn = document.createElement("button");
+      btn.className = "tab-btn" + (i === activeEditorIdx ? " active-tab" : "");
+      btn.innerHTML =
+        '<span class="dot" style="background:' + m.color + '"></span>' +
+        '<span>' + m.short + '</span>' +
+        '<span style="opacity:0.85;font-weight:600;"></span>' +
+        (s.hasError ? '<span class="tab-err">⚠</span>' : '');
+      btn.querySelectorAll("span")[2].textContent = s.name;
+      btn.addEventListener("click", function () { selectEditorTab(i); });
+      wrap.appendChild(btn);
+    }
+  }
+
+  function syncEditorStatus() {
+    const s = slots[activeEditorIdx];
+    const el = document.getElementById("edStatus");
+    el.className = s.hasError ? "status-bar err" : "status-bar";
+    el.textContent = s.statusText;
+  }
+
+  function saveDraftFromEditor() {
+    const s = slots[activeEditorIdx];
+    s.code = document.getElementById("edCode").value;
+    const nm = document.getElementById("edName").value.trim();
+    if (nm) {
+      s.name = nm;
+      if (tanks[activeEditorIdx]) tanks[activeEditorIdx].name = nm;
+    }
+  }
+
+  function selectEditorTab(idx) {
+    if (idx < 0 || idx >= playerCount) idx = 0;
+    if (activeEditorIdx < slots.length) saveDraftFromEditor();
+    activeEditorIdx = idx;
+    const m = PLAYER_META[idx];
+    const s = slots[idx];
+    document.getElementById("edDot").style.background = m.color;
+    document.getElementById("edTag").textContent = m.label;
+    document.getElementById("edName").value = s.name;
+    document.getElementById("edPreset").value = s.preset;
+    document.getElementById("edCode").value = s.code;
+    const applyBtn = document.getElementById("edApply");
+    applyBtn.style.background = m.color;
+    applyBtn.style.borderColor = m.color;
+    syncEditorStatus();
+    renderPlayerTabs();
+    updateScoreUI();
+  }
+
+  function setPlayerCount(cnt) {
+    saveDraftFromEditor();
+    playerCount = clamp(cnt, 2, 5);
+    const cntBtns = document.querySelectorAll(".cnt-btn");
+    for (let i = 0; i < cntBtns.length; i++) {
+      cntBtns[i].classList.toggle("active", Number(cntBtns[i].getAttribute("data-cnt")) === playerCount);
+    }
+    if (activeEditorIdx >= playerCount) activeEditorIdx = 0;
+    for (let i = 0; i < playerCount; i++) {
+      if (!slots[i].fn) compileAI(i, slots[i].code);
+    }
+    selectEditorTab(activeEditorIdx);
+    startRound(true);
   }
 
   function showBanner(text) {
@@ -927,40 +1309,47 @@ function update(state) {
     }
   }
 
-  // UI 事件绑定
-  function loadPreset(idx, key) {
-    const ta = document.getElementById(idx === 0 ? "p1Code" : "p2Code");
-    const nameEl = document.getElementById(idx === 0 ? "p1NameDisplay" : "p2NameDisplay");
-    if (PRESETS[key]) {
-      ta.value = PRESETS[key].code;
-      nameEl.textContent = PRESETS[key].name;
-      compileAI(idx, ta.value);
-    } else {
-      nameEl.textContent = "自定义 AI";
-    }
+  // 事件绑定
+  const cntBtns = document.querySelectorAll(".cnt-btn");
+  for (let i = 0; i < cntBtns.length; i++) {
+    cntBtns[i].addEventListener("click", function () {
+      setPlayerCount(Number(this.getAttribute("data-cnt")) || 2);
+    });
   }
 
-  document.getElementById("p1Preset").addEventListener("change", function (e) { loadPreset(0, e.target.value); });
-  document.getElementById("p2Preset").addEventListener("change", function (e) { loadPreset(1, e.target.value); });
-
-  document.getElementById("p1Apply").addEventListener("click", function () {
-    document.getElementById("p1Preset").value = "custom";
-    document.getElementById("p1NameDisplay").textContent = "自定义 AI";
-    compileAI(0, document.getElementById("p1Code").value);
-    startRound(false);
+  document.getElementById("edPreset").addEventListener("change", function (e) {
+    const key = e.target.value;
+    const s = slots[activeEditorIdx];
+    s.preset = key;
+    if (PRESETS[key]) {
+      s.code = PRESETS[key].code;
+      document.getElementById("edCode").value = s.code;
+      compileAI(activeEditorIdx, s.code);
+    }
   });
-  document.getElementById("p2Apply").addEventListener("click", function () {
-    document.getElementById("p2Preset").value = "custom";
-    document.getElementById("p2NameDisplay").textContent = "自定义 AI";
-    compileAI(1, document.getElementById("p2Code").value);
+
+  document.getElementById("edName").addEventListener("input", function (e) {
+    const nm = e.target.value.trim() || PLAYER_META[activeEditorIdx].defaultName;
+    slots[activeEditorIdx].name = nm;
+    if (tanks[activeEditorIdx]) tanks[activeEditorIdx].name = nm;
+    renderPlayerTabs();
+    updateScoreUI();
+  });
+
+  document.getElementById("edApply").addEventListener("click", function () {
+    const s = slots[activeEditorIdx];
+    const code = document.getElementById("edCode").value;
+    const nm = document.getElementById("edName").value.trim();
+    if (nm) s.name = nm;
+    s.preset = "custom";
+    document.getElementById("edPreset").value = "custom";
+    compileAI(activeEditorIdx, code);
     startRound(false);
   });
 
   // 剪贴板导入 + 手机弹窗兜底
-  let modalTargetIdx = 0;
   function openPasteModal(idx) {
-    modalTargetIdx = idx;
-    document.getElementById("modalTitle").textContent = idx === 0 ? "📥 粘贴蓝方 P1 代码" : "📥 粘贴粉方 P2 代码";
+    document.getElementById("modalTitle").textContent = "📥 粘贴 " + PLAYER_META[idx].label + " 代码";
     const mt = document.getElementById("modalTextarea");
     mt.value = "";
     document.getElementById("modalCount").textContent = "已粘贴 0 字符";
@@ -973,9 +1362,9 @@ function update(state) {
       if (navigator.clipboard && navigator.clipboard.readText) {
         const txt = await navigator.clipboard.readText();
         if (txt && txt.trim().length > 0) {
-          document.getElementById(idx === 0 ? "p1Code" : "p2Code").value = txt;
-          document.getElementById(idx === 0 ? "p1Preset" : "p2Preset").value = "custom";
-          document.getElementById(idx === 0 ? "p1NameDisplay" : "p2NameDisplay").textContent = "自定义 AI";
+          slots[idx].preset = "custom";
+          document.getElementById("edPreset").value = "custom";
+          document.getElementById("edCode").value = txt;
           compileAI(idx, txt);
           startRound(false);
           return;
@@ -985,8 +1374,7 @@ function update(state) {
     openPasteModal(idx);
   }
 
-  document.getElementById("p1Import").addEventListener("click", function () { handleClipboardImport(0); });
-  document.getElementById("p2Import").addEventListener("click", function () { handleClipboardImport(1); });
+  document.getElementById("edImport").addEventListener("click", function () { handleClipboardImport(activeEditorIdx); });
   document.getElementById("modalTextarea").addEventListener("input", function (e) {
     document.getElementById("modalCount").textContent = "已粘贴 " + e.target.value.length + " 字符";
   });
@@ -996,10 +1384,10 @@ function update(state) {
   document.getElementById("modalConfirm").addEventListener("click", function () {
     const txt = document.getElementById("modalTextarea").value;
     if (txt.trim().length > 0) {
-      document.getElementById(modalTargetIdx === 0 ? "p1Code" : "p2Code").value = txt;
-      document.getElementById(modalTargetIdx === 0 ? "p1Preset" : "p2Preset").value = "custom";
-      document.getElementById(modalTargetIdx === 0 ? "p1NameDisplay" : "p2NameDisplay").textContent = "自定义 AI";
-      compileAI(modalTargetIdx, txt);
+      slots[activeEditorIdx].preset = "custom";
+      document.getElementById("edPreset").value = "custom";
+      document.getElementById("edCode").value = txt;
+      compileAI(activeEditorIdx, txt);
       startRound(false);
     }
     document.getElementById("pasteModal").classList.remove("open");
@@ -1029,9 +1417,11 @@ function update(state) {
     document.getElementById("replayLabel").textContent = "第 " + (replayIndex + 1) + " 帧";
   });
 
-  // 初始化
-  loadPreset(0, "chaser");
-  loadPreset(1, "patrol");
+  // 初始化全部 5 个槽位并默认开启 5 人混战（支持一键切 2/3/4/5 人）
+  for (let i = 0; i < slots.length; i++) {
+    compileAI(i, slots[i].code);
+  }
+  selectEditorTab(0);
   startRound(true);
 
   let lastTs = performance.now();
