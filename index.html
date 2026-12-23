@@ -713,7 +713,7 @@ function update(state) {
       resolveTankWalls(t);
 
       if (cmd.shoot && t.reload <= 0 && t.activeBullets < CONFIG.maxBulletsPerTank) {
-        const muzzle = t.radius + 6;
+        const muzzle = Math.max(4, t.radius - 5); // 防贴墙穿墙：在车体安全半径内生成子弹
         bullets.push({
           owner: i,
           x: t.x + Math.cos(t.angle) * muzzle,
