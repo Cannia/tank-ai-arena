@@ -534,6 +534,7 @@
     <button class="spd-btn" data-spd="0.5">0.5x</button>
     <button class="spd-btn active" data-spd="1">1x</button>
     <button class="spd-btn" data-spd="2">2x</button>
+    <button class="spd-btn" data-spd="4">4x</button>
   </div>
   <div class="replay-bar">
     <span>🎞 本局回放</span>
@@ -856,7 +857,7 @@ function update(state) {
       }
     }
 
-    const openProb = playerCount <= 2 ? 0.22 : (playerCount <= 4 ? 0.26 : (playerCount <= 6 ? 0.32 : 0.38));
+    const openProb = playerCount <= 2 ? 0.42 : (playerCount <= 4 ? 0.48 : (playerCount <= 6 ? 0.54 : 0.60));
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (c < cols - 1 && rightWall[r][c] && Math.random() < openProb) rightWall[r][c] = false;
@@ -1814,7 +1815,7 @@ function update(state) {
     const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (!paused && replayIndex < 0) {
-      const steps = speedMul >= 2 ? 2 : 1;
+      const steps = speedMul >= 4 ? 4 : (speedMul >= 2 ? 2 : 1);
       const stepDt = (rawDt * speedMul) / steps;
       for (let s = 0; s < steps; s++) stepPhysics(stepDt);
     }
