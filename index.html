@@ -528,6 +528,12 @@
   </div>
   <div class="controls">
     <button class="primary" id="btnPlayPause">⏸ 暂停</button>
+    <select id="mapSelect" title="选择对战地图">
+      <option value="courtyard">🏛 凯旋庭院</option>
+      <option value="crossroads">⚔ 十字要塞</option>
+      <option value="colosseum">🏟 镜像双堡</option>
+      <option value="maze">🎲 随机迷宫</option>
+    </select>
     <button id="btnNextRound">🗺 换图重开</button>
     <button id="btnResetMatch">🔄 重置比赛</button>
     <div class="spacer"></div>
@@ -731,6 +737,7 @@ function update(state) {
   let playerCount = 8;
   let friendlyFire = false;
   let activeEditorIdx = 0;
+  let selectedMap = "courtyard";
 
   const teamScores = { A: 0, B: 0, C: 0, D: 0 };
 
@@ -813,7 +820,122 @@ function update(state) {
     }
   }
 
-  // 生成带环路迷宫（人数越多，适度提高开口率保证 8 人流畅走位）
+  // 地图库：3 张对称美观且战术丰富的精选地图 + 随机迷宫 (openProb = 0.73)
+  function gridSegs(defs) {
+    const CS = CONFIG.cellSize;
+    const segs = [
+      { x1: 0, y1: 0, x2: CONFIG.width, y2: 0 },
+      { x1: CONFIG.width, y1: 0, x2: CONFIG.width, y2: CONFIG.height },
+      { x1: CONFIG.width, y1: CONFIG.height, x2: 0, y2: CONFIG.height },
+      { x1: 0, y1: CONFIG.height, x2: 0, y2: 0 }
+    ];
+    for (let i = 0; i < defs.length; i++) {
+      const d = defs[i];
+      segs.push({ x1: d[0] * CS, y1: d[1] * CS, x2: d[2] * CS, y2: d[3] * CS });
+    }
+    return segs;
+  }
+
+  const MAP_THEMES = {
+    courtyard: {
+      name: "凯旋庭院",
+      bg: "#ede6d6",
+      grid: "rgba(92, 74, 48, 0.065)",
+      accent: "rgba(180, 134, 72, 0.14)",
+      accentStroke: "rgba(146, 108, 56, 0.28)",
+      wall: "#2c3442",
+      wallShadow: "rgba(15, 23, 42, 0.17)",
+      wallHi: "rgba(255, 248, 230, 0.28)"
+    },
+    crossroads: {
+      name: "十字要塞",
+      bg: "#e1e8f0",
+      grid: "rgba(30, 58, 95, 0.065)",
+      accent: "rgba(59, 130, 246, 0.09)",
+      accentStroke: "rgba(37, 99, 235, 0.24)",
+      wall: "#1e293b",
+      wallShadow: "rgba(15, 23, 42, 0.18)",
+      wallHi: "rgba(186, 230, 253, 0.30)"
+    },
+    colosseum: {
+      name: "镜像双堡",
+      bg: "#dfe9e4",
+      grid: "rgba(20, 62, 54, 0.065)",
+      accent: "rgba(16, 185, 129, 0.10)",
+      accentStroke: "rgba(13, 148, 136, 0.26)",
+      wall: "#1d3532",
+      wallShadow: "rgba(10, 30, 26, 0.18)",
+      wallHi: "rgba(204, 251, 241, 0.28)"
+    },
+    maze: {
+      name: "随机迷宫",
+      bg: "#eae7df",
+      grid: "rgba(0, 0, 0, 0.045)",
+      accent: "rgba(0, 0, 0, 0.02)",
+      accentStroke: "rgba(0, 0, 0, 0.08)",
+      wall: "#2d313d",
+      wallShadow: "rgba(15, 23, 42, 0.15)",
+      wallHi: "rgba(255, 255, 255, 0.22)"
+    }
+  };
+
+  function buildCourtyardMap() {
+    return gridSegs([
+      // 四角外侧护盾 L 型（反弹角度清脆，绝不封死角落）
+      [2, 1, 2, 2], [1, 2, 2, 2],
+      [10, 1, 10, 2], [10, 2, 11, 2],
+      [2, 6, 2, 7], [1, 6, 2, 6],
+      [10, 6, 10, 7], [10, 6, 11, 6],
+      // 中庭四象限对称回廊拱墙
+      [4, 2, 5, 2], [4, 2, 4, 3],
+      [7, 2, 8, 2], [8, 2, 8, 3],
+      [4, 6, 5, 6], [4, 5, 4, 6],
+      [7, 6, 8, 6], [8, 5, 8, 6],
+      // 中央横梁（南北两翼大走廊自由穿插）
+      [5, 4, 7, 4]
+    ]);
+  }
+
+  function buildCrossroadsMap() {
+    return gridSegs([
+      // 四象限外堡 L 墙
+      [2, 2, 4, 2], [2, 2, 2, 4],
+      [8, 2, 10, 2], [10, 2, 10, 4],
+      [2, 6, 4, 6], [2, 4, 2, 6],
+      [8, 6, 10, 6], [10, 4, 10, 6],
+      // 十字中路四方向导流挡板
+      [6, 1, 6, 2], [6, 6, 6, 7],
+      [4, 4, 5, 4], [7, 4, 8, 4],
+      // 核心对峙双掩体
+      [5, 3, 7, 3], [5, 5, 7, 5]
+    ]);
+  }
+
+  function buildColosseumMap() {
+    return gridSegs([
+      // 左侧西堡前盾（中央留出 160px 大门）+ 后翼 + 中心短挡板
+      [3, 1, 3, 3], [3, 5, 3, 7],
+      [1, 2, 2, 2], [1, 6, 2, 6],
+      [1, 4, 2, 4],
+      // 右侧东堡镜像对称
+      [9, 1, 9, 3], [9, 5, 9, 7],
+      [10, 2, 11, 2], [10, 6, 11, 6],
+      [10, 4, 11, 4],
+      // 中场对称河道孤岛与弧翼
+      [6, 1, 6, 3], [6, 5, 6, 7],
+      [4, 2, 5, 2], [7, 2, 8, 2],
+      [4, 6, 5, 6], [7, 6, 8, 6]
+    ]);
+  }
+
+  function generateSelectedMap() {
+    if (selectedMap === "courtyard") return buildCourtyardMap();
+    if (selectedMap === "crossroads") return buildCrossroadsMap();
+    if (selectedMap === "colosseum") return buildColosseumMap();
+    return generateMaze();
+  }
+
+  // 生成带环路随机迷宫 (openProb = 0.73)
   function generateMaze() {
     const cols = Math.round(CONFIG.width / CONFIG.cellSize);
     const rows = Math.round(CONFIG.height / CONFIG.cellSize);
@@ -857,7 +979,7 @@ function update(state) {
       }
     }
 
-    const openProb = 0.8;
+    const openProb = 0.73;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (c < cols - 1 && rightWall[r][c] && Math.random() < openProb) rightWall[r][c] = false;
@@ -964,7 +1086,7 @@ function update(state) {
     roundValidTeams = (battleMode === "ffa") || (activeTeams.length >= 2);
     document.getElementById("teamWarn").textContent = roundValidTeams ? "" : "⚠ 当前全员同队，请把至少 1 人切到其他队伍";
 
-    walls = generateMaze();
+    walls = generateSelectedMap();
     spawnTanks();
     bullets = [];
     sparks = [];
@@ -1354,26 +1476,95 @@ function update(state) {
     return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
   }
 
-  function renderFrame(frame) {
-    ctx.fillStyle = "#eae7df";
-    ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+  function drawMapFloorDecor(theme) {
+    const W = CONFIG.width, H = CONFIG.height, CS = CONFIG.cellSize;
+    const cx = W * 0.5, cy = H * 0.5;
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = "rgba(0,0,0,0.04)";
+    // 柔和四角暗角提升立体层次
+    const vig = ctx.createRadialGradient(cx, cy, 180, cx, cy, 620);
+    vig.addColorStop(0, "rgba(255,255,255,0.16)");
+    vig.addColorStop(1, "rgba(15,23,42,0.08)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 棋盘格纹理
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
-    for (let x = CONFIG.cellSize; x < CONFIG.width; x += CONFIG.cellSize) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CONFIG.height); ctx.stroke();
+    for (let x = CS; x < W; x += CS) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
     }
-    for (let y = CONFIG.cellSize; y < CONFIG.height; y += CONFIG.cellSize) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CONFIG.width, y); ctx.stroke();
+    for (let y = CS; y < H; y += CS) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
-    ctx.strokeStyle = "#2d313d";
-    ctx.lineWidth = CONFIG.wallThickness;
+    // 专属地面装饰线（纯视觉，不参与碰撞）
+    ctx.save();
+    ctx.fillStyle = theme.accent;
+    ctx.strokeStyle = theme.accentStroke;
+    ctx.lineWidth = 2;
+    if (selectedMap === "courtyard") {
+      ctx.fillRect(4 * CS, 2 * CS, 4 * CS, 4 * CS);
+      ctx.beginPath(); ctx.arc(cx, cy, 118, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeRect(4 * CS + 6, 2 * CS + 6, 4 * CS - 12, 4 * CS - 12);
+    } else if (selectedMap === "crossroads") {
+      ctx.fillRect(5 * CS, 0, 2 * CS, H);
+      ctx.fillRect(0, 3 * CS, W, 2 * CS);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 110); ctx.lineTo(cx + 110, cy);
+      ctx.lineTo(cx, cy + 110); ctx.lineTo(cx - 110, cy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
+    } else if (selectedMap === "colosseum") {
+      ctx.fillRect(0, 0, 3 * CS, H);
+      ctx.fillRect(9 * CS, 0, 3 * CS, H);
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(cx, cy, 78, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeRect(3 * CS, CS, 6 * CS, 6 * CS);
+    }
+    ctx.restore();
+  }
+
+  function renderFrame(frame) {
+    const theme = MAP_THEMES[selectedMap] || MAP_THEMES.maze;
+    drawMapFloorDecor(theme);
+
+    // 墙体三层渲染：地面投影 + 墙体主体 + 顶部微高光
     ctx.lineCap = "round";
+    ctx.strokeStyle = theme.wallShadow;
+    ctx.lineWidth = CONFIG.wallThickness + 2;
+    ctx.beginPath();
     for (let i = 0; i < walls.length; i++) {
       const w = walls[i];
-      ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      ctx.moveTo(w.x1 + 2.5, w.y1 + 3.5);
+      ctx.lineTo(w.x2 + 2.5, w.y2 + 3.5);
     }
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.wall;
+    ctx.lineWidth = CONFIG.wallThickness;
+    ctx.beginPath();
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      ctx.moveTo(w.x1, w.y1);
+      ctx.lineTo(w.x2, w.y2);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.wallHi;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i];
+      ctx.moveTo(w.x1 - 0.6, w.y1 - 0.8);
+      ctx.lineTo(w.x2 - 0.6, w.y2 - 0.8);
+    }
+    ctx.stroke();
 
     const drawBullets = frame ? frame.bullets : bullets;
     for (let i = 0; i < drawBullets.length; i++) {
@@ -1783,6 +1974,10 @@ function update(state) {
     paused = !paused;
     if (!paused) replayIndex = -1;
     this.textContent = paused ? "▶ 继续" : "⏸ 暂停";
+  });
+  document.getElementById("mapSelect").addEventListener("change", function (e) {
+    selectedMap = e.target.value;
+    startRound(false);
   });
   document.getElementById("btnNextRound").addEventListener("click", function () { startRound(false); });
   document.getElementById("btnResetMatch").addEventListener("click", function () { startRound(true); });
